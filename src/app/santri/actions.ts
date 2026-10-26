@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { wibInputToISOString } from "@/lib/format";
 import { verifyReturnLocation } from "@/lib/geo";
@@ -71,7 +72,28 @@ export async function ajukanIzinAction(
     return { error: "Waktu keluar tidak boleh berada jauh di masa lalu." };
   }
 
-  const result = await createIzin(Number(session.user.id), jenis_izin, alasan, tujuan, tanggalKeluarISO, perkiraanKembaliISO);
+  const latRaw = formData.get("latitude");
+  const lngRaw = formData.get("longitude");
+  if (!latRaw || !lngRaw) {
+    return { error: "Izin lokasi (GPS) wajib diaktifkan untuk mengajukan izin." };
+  }
+  const userLat = Number(latRaw);
+  const userLng = Number(lngRaw);
+  if (Number.isNaN(userLat) || Number.isNaN(userLng)) {
+    return { error: "Format koordinat lokasi tidak valid." };
+  }
+
+  const userAgent = (await headers()).get("user-agent") || undefined;
+
+  const result = await createIzin(
+    Number(session.user.id),
+    jenis_izin,
+    alasan,
+    tujuan,
+    tanggalKeluarISO,
+    perkiraanKembaliISO,
+    { userAgent, latitude: userLat, longitude: userLng }
+  );
   if (result.error) return { error: result.error };
 
   revalidatePath("/beranda");
