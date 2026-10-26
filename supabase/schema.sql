@@ -64,4 +64,13 @@ alter table public.users enable row level security;
 alter table public.izin enable row level security;
 alter table public.izin_logs enable row level security;
 
+create policy "Deny all direct access to users"
+  on public.users for all to anon, authenticated using (false);
+
+create policy "Deny all direct access to izin"
+  on public.izin for all to anon, authenticated using (false);
+
+create policy "Deny all direct access to izin_logs"
+  on public.izin_logs for all to anon, authenticated using (false);
+
 create index if not exists idx_izin_active_schedule on public.izin(status, tanggal_keluar);
