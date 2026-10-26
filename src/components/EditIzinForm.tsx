@@ -56,6 +56,7 @@ export default function EditIzinForm({ izin, onClose }: EditIzinFormProps) {
             name="tujuan"
             defaultValue={izin.tujuan}
             required
+            maxLength={50}
             className="w-full rounded-md border border-line bg-paper-raised px-3 py-2 text-sm outline-none focus:border-teal focus:ring-1 focus:ring-teal"
           />
         </div>
@@ -69,6 +70,7 @@ export default function EditIzinForm({ izin, onClose }: EditIzinFormProps) {
           rows={2}
           defaultValue={izin.alasan}
           required
+          maxLength={150}
           className="w-full rounded-md border border-line bg-paper-raised px-3 py-2 text-sm outline-none focus:border-teal focus:ring-1 focus:ring-teal resize-none"
         />
       </div>

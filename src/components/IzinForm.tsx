@@ -92,12 +92,12 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
         </div>
         <div className="space-y-1.5">
           <label htmlFor="tujuan" className="block text-sm font-medium">Tujuan</label>
-          <input id="tujuan" name="tujuan" required placeholder="Contoh: Ke toko kue Cibadak" className="w-full rounded-md border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-teal focus:ring-1 focus:ring-teal" />
+          <input id="tujuan" name="tujuan" required maxLength={50} placeholder="Contoh: Ke toko kue Cibadak" className="w-full rounded-md border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-teal focus:ring-1 focus:ring-teal" />
         </div>
       </div>
       <div className="space-y-1.5">
         <label htmlFor="alasan" className="block text-sm font-medium">Alasan</label>
-        <textarea id="alasan" name="alasan" rows={3} required placeholder="Jelaskan alasan izin secara singkat" className="w-full rounded-md border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-teal focus:ring-1 focus:ring-teal resize-none" />
+        <textarea id="alasan" name="alasan" rows={3} required maxLength={150} placeholder="Jelaskan alasan izin secara singkat" className="w-full rounded-md border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-teal focus:ring-1 focus:ring-teal resize-none" />
       </div>
       <div className="space-y-4">
         <div className="space-y-1.5">

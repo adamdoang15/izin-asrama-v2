@@ -4,7 +4,6 @@ import { signIn } from "@/lib/auth";
 import { AuthError } from "next-auth";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
-import { headers } from "next/headers";
 
 const redis = (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN)
   ? new Redis({
@@ -30,12 +29,13 @@ export async function loginAction(
   _prevState: LoginState,
   formData: FormData
 ): Promise<LoginState> {
-  if (ratelimit) {
-    // Gunakan await headers() karena di Next.js terbaru ia mengembalikan Promise
-    const ip = (await headers()).get("x-forwarded-for") || "anonymous";
-    const { success } = await ratelimit.limit(`ratelimit_login_${ip}`);
+  const rawUsername = formData.get("username");
+  const username = typeof rawUsername === "string" ? rawUsername.trim().toLowerCase() : "";
+
+  if (ratelimit && username) {
+    const { success } = await ratelimit.limit(`ratelimit_login_user_${username}`);
     if (!success) {
-      return { error: "Terlalu banyak percobaan login. Silakan tunggu 1 menit lalu coba lagi." };
+      return { error: "Terlalu banyak percobaan login untuk akun ini. Silakan tunggu 1 menit lalu coba lagi." };
     }
   }
 

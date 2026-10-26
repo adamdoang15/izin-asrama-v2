@@ -39,8 +39,8 @@ const jenisIzinSchema = z.enum(["HARIAN", "MENGINAP", "REKREASI", "KELUARGA", "D
 const editIzinSchema = z.object({
   id: idSchema,
   jenis_izin: jenisIzinSchema,
-  tujuan: z.string().trim().min(3, "Tujuan wajib diisi."),
-  alasan: z.string().trim().min(5, "Alasan wajib diisi, minimal 5 karakter."),
+  tujuan: z.string().trim().min(3, "Tujuan wajib diisi.").max(50, "Tujuan maksimal 50 karakter."),
+  alasan: z.string().trim().min(5, "Alasan wajib diisi, minimal 5 karakter.").max(150, "Alasan maksimal 150 karakter."),
   tanggal_keluar: z.string().min(1, "Tanggal keluar wajib diisi."),
   perkiraan_kembali: z.string().min(1, "Perkiraan kembali wajib diisi."),
   catatan_perubahan: z.string().trim().min(3, "Alasan perubahan wajib diisi, minimal 3 karakter."),
