@@ -19,6 +19,41 @@ function getNowLocalString(): string {
   return localISOTime;
 }
 
+async function getDeviceModel(): Promise<string | undefined> {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const nav = navigator as Navigator & {
+      userAgentData?: {
+        getHighEntropyValues: (hints: string[]) => Promise<{ model?: string }>;
+      };
+    };
+    if (nav.userAgentData?.getHighEntropyValues) {
+      const data = await nav.userAgentData.getHighEntropyValues(["model"]);
+      if (data.model) return data.model;
+    }
+
+    const ua = navigator.userAgent;
+    if (/iphone/i.test(ua)) {
+      const maxDim = Math.max(window.screen.width, window.screen.height);
+      const minDim = Math.min(window.screen.width, window.screen.height);
+      const dpr = window.devicePixelRatio || 1;
+
+      if (minDim === 430 && maxDim === 932) return "iPhone 14 Pro Max / 15-16 Plus & Pro Max";
+      if (minDim === 393 && maxDim === 852) return "iPhone 14 Pro / 15 / 15 Pro / 16";
+      if (minDim === 428 && maxDim === 926) return "iPhone 12-13 Pro Max / 14 Plus";
+      if (minDim === 390 && maxDim === 844) return "iPhone 12 / 12 Pro / 13 / 13 Pro / 14";
+      if (minDim === 375 && maxDim === 812) return "iPhone X / XS / 11 Pro / 12-13 mini";
+      if (minDim === 414 && maxDim === 896) return dpr === 3 ? "iPhone XS Max / 11 Pro Max" : "iPhone XR / 11";
+      if (minDim === 414 && maxDim === 736) return "iPhone 6-8 Plus";
+      if (minDim === 375 && maxDim === 667) return "iPhone 6-8 / SE (Gen 2-3)";
+      return "iPhone";
+    }
+  } catch {
+    // Graceful fallback
+  }
+  return undefined;
+}
+
 export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUntil }: IzinFormProps) {
   const [state, formAction, pending] = useActionState(ajukanIzinAction, initialState);
   const formRef = useRef<HTMLFormElement>(null);
@@ -47,12 +82,14 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
 
     setIsLocating(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
         setIsLocating(false);
         if (!formRef.current) return;
         const formData = new FormData(formRef.current);
         formData.set("latitude", String(pos.coords.latitude));
         formData.set("longitude", String(pos.coords.longitude));
+        const model = await getDeviceModel();
+        if (model) formData.set("device_model", model);
         startTransition(() => {
           formAction(formData);
         });
