@@ -313,7 +313,7 @@ export async function createIzin(
   tujuan: string,
   tanggal_keluar: string,
   perkiraan_kembali: string,
-  deviceInfo?: { userAgent?: string; latitude?: number; longitude?: number }
+  deviceInfo?: { userAgent?: string; deviceModel?: string; latitude?: number; longitude?: number }
 ): Promise<{ error?: string }> {
   // Sync status jadwal aktif dan blacklist
   await Promise.all([syncScheduledIzinStatuses(), syncBlacklistStatus()]);
@@ -406,10 +406,19 @@ export async function createIzin(
       : "Browser"
     : "Perangkat tidak diketahui";
 
+  const rawModel = deviceInfo?.deviceModel?.trim();
+  const deviceLabel = rawModel
+    ? /iphone/i.test(deviceSummary) && !/iphone/i.test(rawModel)
+      ? `${rawModel} (iPhone)`
+      : /android/i.test(deviceSummary) && !/android/i.test(rawModel)
+      ? `${rawModel} (Android)`
+      : rawModel
+    : deviceSummary;
+
   const logCatatan =
     deviceInfo?.latitude && deviceInfo?.longitude
-      ? `Diajukan via ${deviceSummary} [Lokasi GPS: ${deviceInfo.latitude.toFixed(6)}, ${deviceInfo.longitude.toFixed(6)}]`
-      : `Diajukan via ${deviceSummary}`;
+      ? `Diajukan via ${deviceLabel} [Lokasi GPS: ${deviceInfo.latitude.toFixed(6)}, ${deviceInfo.longitude.toFixed(6)}]`
+      : `Diajukan via ${deviceLabel}`;
 
   await supabase.from("izin_logs").insert({
     izin_id: inserted.id,

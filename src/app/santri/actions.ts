@@ -84,6 +84,8 @@ export async function ajukanIzinAction(
   }
 
   const userAgent = (await headers()).get("user-agent") || undefined;
+  const rawDeviceModel = formData.get("device_model");
+  const deviceModel = typeof rawDeviceModel === "string" ? rawDeviceModel.trim().slice(0, 80) : undefined;
 
   const result = await createIzin(
     Number(session.user.id),
@@ -92,7 +94,7 @@ export async function ajukanIzinAction(
     tujuan,
     tanggalKeluarISO,
     perkiraanKembaliISO,
-    { userAgent, latitude: userLat, longitude: userLng }
+    { userAgent, deviceModel, latitude: userLat, longitude: userLng }
   );
   if (result.error) return { error: result.error };
 
