@@ -312,7 +312,8 @@ export async function createIzin(
   alasan: string,
   tujuan: string,
   tanggal_keluar: string,
-  perkiraan_kembali: string
+  perkiraan_kembali: string,
+  deviceInfo?: { userAgent?: string; latitude?: number; longitude?: number }
 ): Promise<{ error?: string }> {
   // Sync status jadwal aktif dan blacklist
   await Promise.all([syncScheduledIzinStatuses(), syncBlacklistStatus()]);
@@ -393,12 +394,29 @@ export async function createIzin(
     return { error: `Gagal menyimpan pengajuan: ${error?.message}` };
   }
 
+  const deviceSummary = deviceInfo?.userAgent
+    ? /android/i.test(deviceInfo.userAgent)
+      ? "Android"
+      : /iphone/i.test(deviceInfo.userAgent)
+      ? "iPhone"
+      : /windows/i.test(deviceInfo.userAgent)
+      ? "Windows PC"
+      : /macintosh|mac os/i.test(deviceInfo.userAgent)
+      ? "Mac"
+      : "Browser"
+    : "Perangkat tidak diketahui";
+
+  const logCatatan =
+    deviceInfo?.latitude && deviceInfo?.longitude
+      ? `Diajukan via ${deviceSummary} [Lokasi GPS: ${deviceInfo.latitude.toFixed(6)}, ${deviceInfo.longitude.toFixed(6)}]`
+      : `Diajukan via ${deviceSummary}`;
+
   await supabase.from("izin_logs").insert({
     izin_id: inserted.id,
     actor_id: userId,
     action: "AJUKAN",
     new_status: "MENUNGGU",
-    catatan: null,
+    catatan: logCatatan,
   });
 
   // Trigger push notification to all Pengurus

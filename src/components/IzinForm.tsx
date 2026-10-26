@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { ajukanIzinAction, type AjukanIzinState } from "@/app/santri/actions";
 import { formatTanggal } from "@/lib/format";
 
@@ -22,11 +22,48 @@ function getNowLocalString(): string {
 export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUntil }: IzinFormProps) {
   const [state, formAction, pending] = useActionState(ajukanIzinAction, initialState);
   const formRef = useRef<HTMLFormElement>(null);
+  const [, startTransition] = useTransition();
 
   const [tanggalKeluar, setTanggalKeluar] = useState("");
   const [perkiraanKembali, setPerkiraanKembali] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [minNow, setMinNow] = useState<string>("");
+  const [geoError, setGeoError] = useState<string | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
+
+  const handleAjukan = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    setGeoError(null);
+
+    if (!formRef.current?.checkValidity()) {
+      formRef.current?.reportValidity();
+      return;
+    }
+
+    if (typeof window === "undefined" || !navigator.geolocation) {
+      setGeoError("Perangkat Anda tidak mendukung fitur lokasi GPS.");
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setIsLocating(false);
+        if (!formRef.current) return;
+        const formData = new FormData(formRef.current);
+        formData.set("latitude", String(pos.coords.latitude));
+        formData.set("longitude", String(pos.coords.longitude));
+        startTransition(() => {
+          formAction(formData);
+        });
+      },
+      () => {
+        setIsLocating(false);
+        setGeoError("Izin lokasi (GPS) wajib diaktifkan untuk mengajukan izin.");
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  };
 
   useEffect(() => {
     setMinNow(getNowLocalString());
@@ -50,6 +87,7 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
       setTanggalKeluar("");
       setPerkiraanKembali("");
       setValidationError(null);
+      setGeoError(null);
     }
   }, [state.success]);
 
@@ -138,14 +176,16 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
           {validationError}
         </p>
       )}
+      {geoError && <p className="text-sm text-clay" role="alert">{geoError}</p>}
       {state.error && <p className="text-sm text-clay" role="alert">{state.error}</p>}
       {state.success && <p className="text-sm text-sage" role="status">Pengajuan terkirim dan masuk antrean persetujuan.</p>}
       <button
-        type="submit"
-        disabled={pending || Boolean(validationError)}
+        type="button"
+        onClick={handleAjukan}
+        disabled={pending || isLocating || Boolean(validationError)}
         className="rounded-md bg-teal px-4 py-2.5 text-sm font-medium text-paper-raised hover:opacity-90 disabled:opacity-60"
       >
-        {pending ? "Mengirim..." : "Ajukan izin"}
+        {isLocating ? "Mengakses GPS..." : pending ? "Mengirim..." : "Ajukan izin"}
       </button>
     </form>
   );
