@@ -91,6 +91,7 @@ export default function RevisiIzinForm({ izin }: RevisiIzinFormProps) {
               name="tujuan"
               defaultValue={izin.tujuan}
               required
+              maxLength={50}
               placeholder="Contoh: Ke toko buku"
               className="w-full rounded-md border border-line bg-paper-raised px-3 py-2 text-sm outline-none focus:border-teal focus:ring-1 focus:ring-teal"
             />
@@ -107,6 +108,7 @@ export default function RevisiIzinForm({ izin }: RevisiIzinFormProps) {
             rows={3}
             defaultValue={izin.alasan}
             required
+            maxLength={150}
             placeholder="Jelaskan alasan izin secara singkat"
             className="w-full rounded-md border border-line bg-paper-raised px-3 py-2 text-sm outline-none focus:border-teal focus:ring-1 focus:ring-teal resize-none"
           />

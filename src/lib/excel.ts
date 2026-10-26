@@ -3,6 +3,11 @@ import type { IzinRowWithUserJoin } from "@/lib/types";
 import { JENIS_IZIN_LABEL } from "@/lib/types";
 import { formatTanggalWaktu } from "@/lib/format";
 
+function sanitizeCell(val: string | null | undefined): string {
+  if (!val) return "-";
+  return /^[=+@\-\t\r]/.test(val) ? `'${val}` : val;
+}
+
 export async function buildLaporanIzinExcel(
   rows: IzinRowWithUserJoin[]
 ): Promise<Buffer> {
@@ -42,20 +47,20 @@ export async function buildLaporanIzinExcel(
   rows.forEach((row, index) => {
     sheet.addRow({
       no: index + 1,
-      nama_santri: row.users?.name ?? "Tidak diketahui",
-      kamar: row.users?.kamar ?? "-",
+      nama_santri: sanitizeCell(row.users?.name ?? "Tidak diketahui"),
+      kamar: sanitizeCell(row.users?.kamar),
       jenis_izin: JENIS_IZIN_LABEL[row.jenis_izin],
-      tujuan: row.tujuan,
-      alasan: row.alasan,
+      tujuan: sanitizeCell(row.tujuan),
+      alasan: sanitizeCell(row.alasan),
       tanggal_keluar: formatTanggalWaktu(row.tanggal_keluar),
       perkiraan_kembali: formatTanggalWaktu(row.perkiraan_kembali),
       status: row.status.replaceAll("_", " "),
-      approved_by: row.approved_by_user?.name ?? "-",
+      approved_by: sanitizeCell(row.approved_by_user?.name),
       approved_at: formatTanggalWaktu(row.approved_at),
       returned_at: formatTanggalWaktu(row.returned_at),
       return_status: row.return_status ?? "-",
       late_minutes: row.late_minutes ?? "-",
-      catatan_admin: row.catatan_admin ?? "-",
+      catatan_admin: sanitizeCell(row.catatan_admin),
     });
   });
 
