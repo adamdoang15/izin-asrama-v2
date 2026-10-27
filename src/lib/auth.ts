@@ -74,7 +74,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           return null; // Kata sandi telah diubah -> otomatis logout
         }
 
-        // Sinkronkan peran & kamar real-time
+        // Sinkronisasi perubahan role & kamar secara real-time
         token.role = dbUser.role;
         token.kamar = dbUser.kamar ?? null;
       }
