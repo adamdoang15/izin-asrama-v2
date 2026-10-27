@@ -15,6 +15,7 @@ export const authConfig: NextAuthConfig = {
   session: {
     strategy: "jwt",
     maxAge: 6 * 60 * 60, // 6 jam
+    updateAge: 15 * 60, // Rotasi token otomatis setiap 15 menit
   },
   providers: [],
   callbacks: {
