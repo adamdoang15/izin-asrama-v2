@@ -56,6 +56,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         } else if (dbUser.password_hash.slice(-10) !== token.pwd_sig) {
           return null; // Kata sandi telah diubah -> otomatis logout
         }
+
+        // Sinkronisasi perubahan role & kamar secara real-time
+        token.role = dbUser.role;
+        token.kamar = dbUser.kamar ?? null;
       }
 
       return token;

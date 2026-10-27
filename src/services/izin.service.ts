@@ -619,6 +619,28 @@ export async function submitIzinRevision(
     return { error: "Jadwal baru ini bentrok dengan pengajuan/izin aktif Anda yang lain." };
   }
 
+  // Validasi status blacklist
+  await syncBlacklistStatus();
+  const { data: user, error: userError } = await supabase
+    .from("users")
+    .select("is_blacklisted, blacklist_reason, blacklist_until")
+    .eq("id", userId)
+    .single();
+
+  if (userError) return { error: `Gagal mengonfirmasi status pengguna: ${userError.message}` };
+
+  const { year, month, day } = jakartaDateParts();
+  const todayStr = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const isCurrentlyBlacklisted =
+    Boolean(user?.is_blacklisted) &&
+    (!user?.blacklist_until || user.blacklist_until >= todayStr);
+
+  if (isCurrentlyBlacklisted) {
+    const reasonText = user?.blacklist_reason ? ` (Alasan: ${user.blacklist_reason})` : "";
+    const untilText = user?.blacklist_until ? ` sampai ${formatTanggal(user.blacklist_until)}` : "";
+    return { error: `Anda sedang diblacklist${untilText} dan tidak dapat mengajukan atau merevisi izin${reasonText}.` };
+  }
+
   const bannedSundayCheck = await checkBannedSunday(userId, input.tanggal_keluar);
   if (bannedSundayCheck.error) {
     return { error: bannedSundayCheck.error };
