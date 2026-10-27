@@ -4,6 +4,8 @@ import bcrypt from "bcryptjs";
 import { authConfig } from "@/auth.config";
 import { getUserByUsername, getUserById } from "@/services/user.service";
 
+import { headers } from "next/headers";
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   ...authConfig,
   providers: [
@@ -36,17 +38,32 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   callbacks: {
     ...authConfig.callbacks,
     async jwt({ token, user }) {
+      // Ambil user-agent untuk device binding (anti cookie-sniffing replay)
+      let currentUa: string | undefined;
+      try {
+        const reqHeaders = await headers();
+        currentUa = reqHeaders.get("user-agent") || undefined;
+      } catch {
+        // Lewati jika dipanggil di luar request context
+      }
+
       // Saat pertama kali login
       if (user) {
         token.id = user.id;
         token.role = user.role;
         token.kamar = user.kamar ?? null;
         token.pwd_sig = user.pwd_sig;
+        if (currentUa) token.ua = currentUa.slice(0, 120);
         return token;
       }
 
-      // Setiap request: jika kata sandi telah diubah di database, batalkan sesi
+      // Setiap request:
       if (token.id) {
+        // Device binding: jika cookie dipakai di browser/alat lain (misal cURL penyerang), tolak sesi
+        if (token.ua && currentUa && token.ua !== currentUa.slice(0, 120)) {
+          return null;
+        }
+
         const dbUser = await getUserById(Number(token.id));
         if (!dbUser) return null;
 
