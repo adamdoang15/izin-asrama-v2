@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { redis } from "@/lib/ratelimit";
 import { jakartaDateParts } from "@/lib/format";
 import type { Database } from "@/types/database.types";
 import type { UserRow } from "@/lib/types";
@@ -22,6 +23,16 @@ export async function getUserByUsername(username: string): Promise<UserRow | nul
 }
 
 export async function getUserById(id: number): Promise<UserRow | null> {
+  const cacheKey = `cache:user:${id}`;
+  if (redis) {
+    try {
+      const cached = await redis.get<UserRow>(cacheKey);
+      if (cached) return cached;
+    } catch (err) {
+      console.warn("[Redis] getUserById get failed:", err);
+    }
+  }
+
   const { data, error } = await supabase
     .from("users")
     .select("*")
@@ -33,6 +44,11 @@ export async function getUserById(id: number): Promise<UserRow | null> {
     console.error("Gagal mengambil user by id:", error.message);
     return null;
   }
+
+  if (data && redis) {
+    redis.set(cacheKey, data, { ex: 120 }).catch(() => {});
+  }
+
   return data;
 }
 
@@ -77,6 +93,9 @@ export async function updateUser(id: number, payload: UpdateUser): Promise<{ err
   if (error) {
     return { error: `Gagal memperbarui akun: ${error.message}` };
   }
+  if (redis) {
+    redis.del(`cache:user:${id}`).catch(() => {});
+  }
   return {};
 }
 
@@ -88,6 +107,9 @@ export async function toggleUserStatus(id: number, newStatus: boolean): Promise<
 
   if (error) {
     return { error: `Gagal mengubah status akun: ${error.message}` };
+  }
+  if (redis) {
+    redis.del(`cache:user:${id}`).catch(() => {});
   }
   return {};
 }
@@ -133,6 +155,9 @@ export async function toggleBlacklistStatus(
 
   if (error) {
     return { error: `Gagal mengubah status blacklist: ${error.message}` };
+  }
+  if (redis) {
+    redis.del(`cache:user:${id}`).catch(() => {});
   }
   return {};
 }

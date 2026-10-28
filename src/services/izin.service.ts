@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { redis } from "@/lib/ratelimit";
 import { formatTanggal, jakartaDateParts } from "@/lib/format";
 import type { IzinRowWithUserJoin, StatusIzin, JenisIzin } from "@/lib/types";
 import { sendNotificationToPengurus, sendNotificationToUser } from "@/services/notification.service";
@@ -70,6 +71,18 @@ export async function getIzinCountsHariIni(
   dayStart: string,
   dayEnd: string
 ): Promise<Record<string, number>> {
+  const todayDateStr = dayStart.slice(0, 10);
+  const cacheKey = `cache:beranda:counts:${todayDateStr}`;
+
+  if (redis) {
+    try {
+      const cached = await redis.get<Record<string, number>>(cacheKey);
+      if (cached && typeof cached === "object") return cached;
+    } catch (err) {
+      console.warn("[Redis] getIzinCountsHariIni cache get failed:", err);
+    }
+  }
+
   const counts = { MENUNGGU: 0, PERLU_REVISI: 0, DISETUJUI: 0, SEDANG_KELUAR: 0, SUDAH_KEMBALI: 0, DITOLAK: 0 } as Record<string, number>;
 
   // Query 1: MENUNGGU, PERLU_REVISI, SUDAH_KEMBALI, DITOLAK → dibuat hari ini
@@ -128,6 +141,10 @@ export async function getIzinCountsHariIni(
     console.error("Gagal mengambil jumlah sudah kembali hari ini:", rError.message);
   } else {
     counts.SUDAH_KEMBALI = sudahKembali ?? 0;
+  }
+
+  if (redis) {
+    redis.set(cacheKey, counts, { ex: 60 }).catch(() => {});
   }
 
   return counts;

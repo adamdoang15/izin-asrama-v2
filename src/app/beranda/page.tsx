@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redis } from "@/lib/ratelimit";
 import { formatTanggalWaktu, jakartaDayRange, jakartaDateParts } from "@/lib/format";
 import ReturnIzinButton from "@/components/ReturnIzinButton";
 import StatusPill from "@/components/StatusPill";
@@ -150,7 +151,19 @@ export async function BerandaPengurus({ searchParams }: { searchParams: Promise<
   const q = (params.q ?? "").trim();
   const { start: dayStart, end: dayEnd } = jakartaDayRange();
 
-  await Promise.all([syncScheduledIzinStatuses(), syncBlacklistStatus()]);
+  let acquiredLock = true;
+  if (redis) {
+    try {
+      const lockRes = await redis.set("lock:cron:sync_izin", "1", { nx: true, ex: 300 });
+      acquiredLock = Boolean(lockRes);
+    } catch {
+      acquiredLock = true;
+    }
+  }
+
+  if (acquiredLock) {
+    await Promise.all([syncScheduledIzinStatuses(), syncBlacklistStatus()]);
+  }
 
   const [counts, pendingRowsRaw, todayRowsRaw, listResult] = await Promise.all([
     getIzinCountsHariIni(dayStart, dayEnd),
