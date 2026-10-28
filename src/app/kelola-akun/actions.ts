@@ -4,6 +4,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
+import { actionRatelimit } from "@/lib/ratelimit";
 import { jakartaDateParts } from "@/lib/format";
 import {
   checkUsernameExists,
@@ -15,8 +16,14 @@ import {
 
 async function requireAdmin() {
   const session = await auth();
-  if (!session?.user || session.user.role !== "PENGURUS") throw new Error("Tidak diizinkan.");
-  return session;
+  if (!session?.user || session.user.role !== "PENGURUS") return { error: "Tidak diizinkan." };
+  if (actionRatelimit) {
+    const { success } = await actionRatelimit.limit(`kelola_akun_${session.user.id}`);
+    if (!success) {
+      return { error: "Terlalu banyak permintaan. Silakan tunggu 1 menit sebelum mencoba lagi." };
+    }
+  }
+  return { session };
 }
 
 export type AccountActionState = { error?: string; success?: boolean };
@@ -24,7 +31,8 @@ const usernameSchema = z.string().trim().min(3, "Username minimal 3 karakter.").
 const createSchema = z.object({ username: usernameSchema, password: z.string().min(6, "Kata sandi minimal 6 karakter."), name: z.string().trim().min(2, "Nama wajib diisi."), role: z.enum(["SANTRI", "PENGURUS"]), kamar: z.string().trim().optional(), kelas: z.string().trim().optional() });
 
 export async function createAccountAction(_prev: AccountActionState, formData: FormData): Promise<AccountActionState> {
-  await requireAdmin();
+  const adminCheck = await requireAdmin();
+  if ("error" in adminCheck) return { error: adminCheck.error };
   const parsed = createSchema.safeParse({ username: formData.get("username"), password: formData.get("password"), name: formData.get("name"), role: formData.get("role"), kamar: formData.get("kamar") || undefined, kelas: formData.get("kelas") || undefined });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
   const { username, password, name, role, kamar, kelas } = parsed.data;
@@ -51,7 +59,8 @@ export async function createAccountAction(_prev: AccountActionState, formData: F
 const updateSchema = z.object({ id: z.coerce.number().int().positive(), name: z.string().trim().min(2, "Nama wajib diisi."), kamar: z.string().trim().optional(), kelas: z.string().trim().optional(), password: z.string().optional() });
 
 export async function updateAccountAction(_prev: AccountActionState, formData: FormData): Promise<AccountActionState> {
-  await requireAdmin();
+  const adminCheck = await requireAdmin();
+  if ("error" in adminCheck) return { error: adminCheck.error };
   const parsed = updateSchema.safeParse({ id: formData.get("id"), name: formData.get("name"), kamar: formData.get("kamar") || undefined, kelas: formData.get("kelas") || undefined, password: formData.get("password") || undefined });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
   const { id, name, kamar, kelas, password } = parsed.data;
@@ -73,7 +82,9 @@ export async function updateAccountAction(_prev: AccountActionState, formData: F
 }
 
 export async function toggleAccountAction(_prev: AccountActionState, formData: FormData): Promise<AccountActionState> {
-  const session = await requireAdmin();
+  const adminCheck = await requireAdmin();
+  if ("error" in adminCheck) return { error: adminCheck.error };
+  const session = adminCheck.session;
   const id = Number(formData.get("id"));
   if (!id) return { error: "Akun tidak ditemukan." };
   if (String(id) === session.user.id) return { error: "Akun yang sedang digunakan tidak dapat dinonaktifkan." };
@@ -87,7 +98,9 @@ export async function toggleAccountAction(_prev: AccountActionState, formData: F
 }
 
 export async function toggleBlacklistAction(_prev: AccountActionState, formData: FormData): Promise<AccountActionState> {
-  const session = await requireAdmin();
+  const adminCheck = await requireAdmin();
+  if ("error" in adminCheck) return { error: adminCheck.error };
+  const session = adminCheck.session;
   const id = Number(formData.get("id"));
   if (!id) return { error: "Akun tidak ditemukan." };
   if (String(id) === session.user.id) return { error: "Anda tidak dapat mem-blacklist akun sendiri." };

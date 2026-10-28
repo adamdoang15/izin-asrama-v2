@@ -4,6 +4,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
+import { actionRatelimit } from "@/lib/ratelimit";
 import { getUserById, updateUser } from "@/services/user.service";
 
 export type ChangePasswordActionState = {
@@ -34,6 +35,13 @@ export async function changePasswordAction(
   const userId = Number(session.user.id);
   if (!userId) {
     return { error: "Identitas pengguna tidak valid." };
+  }
+
+  if (actionRatelimit) {
+    const { success } = await actionRatelimit.limit(`change_password_${userId}`);
+    if (!success) {
+      return { error: "Terlalu banyak permintaan. Silakan tunggu 1 menit sebelum mencoba lagi." };
+    }
   }
 
   const parsed = changePasswordSchema.safeParse({
