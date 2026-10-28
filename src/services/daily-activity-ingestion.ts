@@ -1,4 +1,5 @@
 import { jakartaDateParts } from "@/lib/format";
+import { redis } from "@/lib/ratelimit";
 
 /**
  * Daily Activity Ingestion Adapter
@@ -412,6 +413,28 @@ export async function getRawDailyActivityRecords(targetMonthId?: string): Promis
     return { records: cached.data, sourceType: cached.sourceType, sheetNames: cached.sheetNames };
   }
 
+  const redisKey = `cache:daily_activity:${cacheKey}`;
+  if (redis) {
+    try {
+      const redisCached = await redis.get<{
+        records: NormalizedActivityRecord[];
+        sourceType: "google-sheet" | "excel" | "sample";
+        sheetNames: string[];
+      }>(redisKey);
+      if (redisCached && Array.isArray(redisCached.records)) {
+        memoryCacheMap[cacheKey] = {
+          timestamp: now,
+          data: redisCached.records,
+          sourceType: redisCached.sourceType,
+          sheetNames: redisCached.sheetNames,
+        };
+        return redisCached;
+      }
+    } catch (err) {
+      console.warn("[Redis] daily_activity cache get failed:", err);
+    }
+  }
+
   const sheetUrl = process.env.DAILY_ACTIVITY_SHEET_URL;
   const sheetMap = getConfiguredSheetMap();
 
@@ -485,6 +508,9 @@ export async function getRawDailyActivityRecords(targetMonthId?: string): Promis
 
       if (records.length > 0) {
         memoryCacheMap[cacheKey] = { timestamp: now, data: records, sourceType: "google-sheet", sheetNames: sheetsToFetch };
+        if (redis) {
+          redis.set(redisKey, { records, sourceType: "google-sheet", sheetNames: sheetsToFetch }, { ex: 600 }).catch(() => {});
+        }
         return { records, sourceType: "google-sheet", sheetNames: sheetsToFetch };
       }
     } catch (err) {
@@ -516,6 +542,9 @@ export async function getRawDailyActivityRecords(targetMonthId?: string): Promis
 
       if (records.length > 0) {
         memoryCacheMap[cacheKey] = { timestamp: now, data: records, sourceType: "google-sheet", sheetNames: sheetsToFetch };
+        if (redis) {
+          redis.set(redisKey, { records, sourceType: "google-sheet", sheetNames: sheetsToFetch }, { ex: 600 }).catch(() => {});
+        }
         return { records, sourceType: "google-sheet", sheetNames: sheetsToFetch };
       }
     } catch (err) {
@@ -532,6 +561,9 @@ export async function getRawDailyActivityRecords(targetMonthId?: string): Promis
         if (Array.isArray(json) && json.length > 0) {
           const discovered = Array.from(new Set(json.map((r: { aktivitas?: string }) => r.aktivitas).filter(Boolean))) as string[];
           memoryCacheMap[cacheKey] = { timestamp: now, data: json, sourceType: "google-sheet", sheetNames: discovered };
+          if (redis) {
+            redis.set(redisKey, { records: json, sourceType: "google-sheet", sheetNames: discovered }, { ex: 600 }).catch(() => {});
+          }
           return { records: json, sourceType: "google-sheet", sheetNames: discovered };
         }
       }
