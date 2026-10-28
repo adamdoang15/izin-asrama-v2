@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
+import { actionRatelimit } from "@/lib/ratelimit";
 import { wibInputToISOString } from "@/lib/format";
 import {
   getCurrentIzinStatus,
@@ -17,6 +18,12 @@ import {
 async function requireAdmin() {
   const session = await auth();
   if (!session?.user || session.user.role !== "PENGURUS") throw new Error("Tidak diizinkan.");
+  if (actionRatelimit) {
+    const { success } = await actionRatelimit.limit(`admin_action_${session.user.id}`);
+    if (!success) {
+      throw new Error("Terlalu banyak permintaan. Silakan tunggu 1 menit sebelum mencoba lagi.");
+    }
+  }
   return session;
 }
 

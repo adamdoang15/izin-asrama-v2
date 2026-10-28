@@ -178,6 +178,13 @@ export async function tandaiKembaliAction(
       return { error: "Sesi tidak valid. Silakan masuk kembali." };
     }
 
+    if (actionRatelimit) {
+      const { success } = await actionRatelimit.limit(`tandai_kembali_${session.user.id}`);
+      if (!success) {
+        return { error: "Terlalu banyak permintaan. Silakan tunggu 1 menit sebelum mencoba lagi." };
+      }
+    }
+
     const id = z.coerce.number().int().positive().safeParse(formData.get("id"));
     if (!id.success) return { error: "Izin tidak ditemukan." };
 
