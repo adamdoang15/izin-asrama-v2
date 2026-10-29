@@ -1,0 +1,128 @@
+import { supabase } from "@/lib/supabase";
+import { jakartaDateParts } from "@/lib/format";
+import { getDailyActivityData } from "@/services/daily-activity.service";
+
+/**
+ * Memeriksa apakah ada jadwal izin aktif santri yang bentrok pada rentang waktu yang diajukan.
+ */
+export async function checkActiveIzinConflict(
+  userId: number,
+  tanggalKeluarISO: string,
+  perkiraanKembaliISO: string,
+  excludeId?: number
+): Promise<{ hasConflict: boolean; error?: string }> {
+  let query = supabase
+    .from("izin")
+    .select("id, tanggal_keluar, perkiraan_kembali, status")
+    .eq("user_id", userId)
+    .in("status", ["MENUNGGU", "DISETUJUI", "SEDANG_KELUAR"])
+    .lt("tanggal_keluar", perkiraanKembaliISO)
+    .gt("perkiraan_kembali", tanggalKeluarISO);
+
+  if (excludeId !== undefined) {
+    query = query.neq("id", excludeId);
+  }
+
+  const { data: activeRequests, error } = await query;
+
+  if (error) {
+    return { hasConflict: false, error: `Gagal memeriksa jadwal izin: ${error.message}` };
+  }
+
+  return { hasConflict: (activeRequests ?? []).length > 0 };
+}
+
+/**
+ * Memeriksa aturan penolakan izin hari Minggu jika akumulasi keterlambatan mencapai kelipatan 3 kali.
+ */
+export async function checkBannedSunday(
+  userId: number,
+  tanggal_keluar: string
+): Promise<{ error?: string }> {
+  const { year: outYear, month: outMonth, day: outDayDate } = jakartaDateParts(tanggal_keluar);
+  const outDayOfWeek = new Date(Date.UTC(outYear, outMonth - 1, outDayDate)).getDay(); // 0 = Minggu
+
+  if (outDayOfWeek === 0) {
+    const startOfPrevMonth = new Date(Date.UTC(outYear, outMonth - 2, 1) - (7 * 60 * 60 * 1000)).toISOString();
+    const endOfMonth = new Date(Date.UTC(outYear, outMonth, 1) - (7 * 60 * 60 * 1000)).toISOString();
+
+    const { data: lates, error: latesError } = await supabase
+      .from("izin")
+      .select("returned_at")
+      .eq("user_id", userId)
+      .eq("return_status", "TERLAMBAT")
+      .gte("returned_at", startOfPrevMonth)
+      .lt("returned_at", endOfMonth)
+      .order("returned_at", { ascending: true });
+
+    if (!latesError && lates && lates.length > 0) {
+      const latesByMonth: Record<string, { returned_at: string }[]> = {};
+      for (const late of lates) {
+        if (!late.returned_at) continue;
+        const { year, month } = jakartaDateParts(late.returned_at);
+        const key = `${year}-${month}`;
+        if (!latesByMonth[key]) latesByMonth[key] = [];
+        latesByMonth[key].push({ returned_at: late.returned_at });
+      }
+
+      const bannedSundays: string[] = [];
+      for (const key in latesByMonth) {
+        const monthlyLates = latesByMonth[key];
+        for (let i = 2; i < monthlyLates.length; i += 3) {
+          const lateDateStr = monthlyLates[i].returned_at;
+          const { year: lateY, month: lateM, day: lateD } = jakartaDateParts(lateDateStr);
+          const lateDateObj = new Date(Date.UTC(lateY, lateM - 1, lateD));
+          const lateDayOfWeek = lateDateObj.getDay();
+
+          const daysUntilSunday = lateDayOfWeek === 0 ? 7 : 7 - lateDayOfWeek;
+          const bannedSundayObj = new Date(lateDateObj.getTime() + (daysUntilSunday * 86400000));
+
+          const bannedSundayStr = `${bannedSundayObj.getUTCFullYear()}-${String(bannedSundayObj.getUTCMonth() + 1).padStart(2, '0')}-${String(bannedSundayObj.getUTCDate()).padStart(2, '0')}`;
+          bannedSundays.push(bannedSundayStr);
+        }
+      }
+
+      const outDateStr = `${outYear}-${String(outMonth).padStart(2, '0')}-${String(outDayDate).padStart(2, '0')}`;
+      if (bannedSundays.includes(outDateStr)) {
+        return {
+          error: "Pengajuan ditolak: Anda tidak dapat mengajukan izin untuk hari Minggu ini karena akumulasi keterlambatan Anda mencapai kelipatan 3 kali pada minggu tersebut.",
+        };
+      }
+    }
+  }
+  return {};
+}
+
+/**
+ * Memeriksa batasan persentase pelanggaran (Alfa) harian <= 10% untuk pengajuan izin akhir pekan (Sabtu/Minggu).
+ */
+export async function checkWeekendAlphaLimit(
+  userName: string | undefined,
+  tanggal_keluar: string
+): Promise<{ error?: string }> {
+  const outDate = new Date(tanggal_keluar);
+  const outDay = outDate.getDay(); // 0 = Minggu, 6 = Sabtu
+
+  if (outDay === 0 || outDay === 6) {
+    try {
+      if (userName) {
+        const activityData = await getDailyActivityData();
+        const gelara = activityData.gelaraSummaries.find((g) => g.namaGelara === userName);
+
+        if (gelara && gelara.totalTercatatMingguan > 0) {
+          const persenPelanggaran = (gelara.jumlahAMingguan / gelara.totalTercatatMingguan) * 100;
+          if (persenPelanggaran > 10) {
+            return {
+              error: `Pengajuan ditolak: Anda tidak dapat mengajukan izin untuk hari Sabtu/Minggu karena tingkat pelanggaran (Alfa) Anda minggu ini mencapai ${persenPelanggaran.toFixed(1)}% (Maksimal 10%).`,
+            };
+          }
+        }
+      }
+    } catch (err) {
+      console.error("Error checking daily activity for weekend permission:", err);
+    }
+  }
+
+  return {};
+}
+

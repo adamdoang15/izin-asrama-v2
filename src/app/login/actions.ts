@@ -3,14 +3,7 @@
 import { signIn } from "@/lib/auth";
 import { AuthError } from "next-auth";
 import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
-
-const redis = (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN)
-  ? new Redis({
-      url: process.env.UPSTASH_REDIS_REST_URL,
-      token: process.env.UPSTASH_REDIS_REST_TOKEN,
-    })
-  : null;
+import { redis } from "@/lib/ratelimit";
 
 const ratelimit = redis
   ? new Ratelimit({
@@ -46,7 +39,7 @@ export async function loginAction(
       redirectTo: "/beranda",
     });
     return {};
-    } catch (error: any) {
+  } catch (error: unknown) {
     if (error instanceof AuthError) {
       switch (error.type) {
         case "CredentialsSignin":
@@ -55,9 +48,9 @@ export async function loginAction(
           return { error: "Terjadi kesalahan saat masuk. Coba lagi." };
       }
     }
-    
+
     // Next.js redirect errors harus di-throw ulang agar proses redirect berjalan
-    if (error?.digest?.startsWith("NEXT_REDIRECT")) {
+    if ((error as { digest?: string })?.digest?.startsWith("NEXT_REDIRECT")) {
       throw error;
     }
 

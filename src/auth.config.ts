@@ -32,7 +32,7 @@ export const authConfig: NextAuthConfig = {
 
       // Jika pengguna sudah login, membuka halaman awal (/)
       // akan langsung dialihkan ke dashboard sesuai role
-      if (isLoggedIn && isRootRoute) {
+      if (isLoggedIn && (isRootRoute || isLoginRoute)) {
         if (role === "PENGURUS") {
           return Response.redirect(new URL("/kelola-akun", nextUrl));
         }
