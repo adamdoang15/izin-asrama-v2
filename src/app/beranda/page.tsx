@@ -17,6 +17,7 @@ import IzinForm from "@/components/IzinForm";
 import RevisiIzinForm from "@/components/RevisiIzinForm";
 import AdminIzinRow from "@/components/AdminIzinRow";
 import ExportLaporanForm from "@/components/ExportLaporanForm";
+import AdminSemuaPengajuan from "@/components/AdminSemuaPengajuan";
 import { StatusIzin, IzinRowWithUserJoin, IzinWithSantri } from "@/lib/types";
 
 // Note: IzinForm, RevisiIzinForm, AdminIzinRow, StatusPill should theoretically be upgraded to V2 as well.
@@ -245,74 +246,15 @@ export async function BerandaPengurus({ searchParams }: { searchParams: Promise<
             <ExportLaporanForm />
           </section>
 
-          {/* Database Search */}
-          <section className="glass-panel p-8 md:p-10 shadow-sm">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 border-b border-line/50 pb-6">
-            <div>
-              <h2 className="text-[10px] font-bold uppercase tracking-widest text-ink-soft mb-1">Database</h2>
-              <h2 className="text-3xl font-bold tracking-tight text-ink">Semua Pengajuan</h2>
-            </div>
-            <span className="shrink-0 inline-flex items-center rounded-full bg-ink px-4 py-2 text-xs font-bold uppercase tracking-widest text-paper-raised">
-              {total} Data
-            </span>
-          </div>
-
-          <form method="get" className="bg-paper-raised/40 dark:bg-ink/5 p-5 rounded-2xl border border-line/50 grid grid-cols-1 sm:grid-cols-[1fr_180px_auto] gap-3 mb-8 backdrop-blur-md shadow-sm">
-            <input type="hidden" name="v2" value="1" disabled />
-            <input
-              name="q"
-              defaultValue={q}
-              placeholder="Cari nama gelara..."
-              className="rounded-xl border border-ink/10 dark:border-line bg-paper-raised dark:bg-ink/10 px-4 py-3 text-sm font-medium text-ink outline-none focus:border-ink dark:focus:border-teal focus:ring-1 focus:ring-ink dark:focus:ring-teal/50 transition-all placeholder:text-ink-soft/50"
-            />
-            <select
-              name="status"
-              defaultValue={status ?? ""}
-              className="rounded-xl border border-ink/10 dark:border-line bg-paper-raised dark:bg-ink/10 px-4 py-3 text-sm font-medium text-ink outline-none focus:border-ink dark:focus:border-teal focus:ring-1 focus:ring-ink dark:focus:ring-teal/50 transition-all"
-            >
-              <option value="" className="bg-paper text-ink font-medium">Semua Status</option>
-              {["MENUNGGU", "PERLU_REVISI", "DISETUJUI", "SEDANG_KELUAR", "SUDAH_KEMBALI", "DITOLAK", "DIHAPUS"].map((s) => (
-                <option key={s} value={s} className="bg-paper text-ink font-medium">
-                  {s.replaceAll("_", " ")}
-                </option>
-              ))}
-            </select>
-            <button className="rounded-xl bg-ink px-6 py-3 text-sm font-bold tracking-wide text-paper-raised hover:bg-ink-soft transition-all active:scale-[0.98] shadow-md hover:shadow-lg">
-              Filter
-            </button>
-          </form>
-
-          {rows.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-line/80 bg-paper-raised/30 dark:bg-ink/5 p-12 text-center min-h-[250px] flex flex-col items-center justify-center">
-              <p className="text-base font-bold text-ink tracking-tight">Pencarian Kosong</p>
-              <p className="text-xs font-medium text-ink-soft mt-2">Belum ada data yang cocok dengan filter saat ini.</p>
-            </div>
-          ) : (
-            <ul className="space-y-4">
-              {rows.map((i) => (
-                <AdminIzinRow key={i.id} izin={i} />
-              ))}
-            </ul>
-          )}
-
-          <div className="flex items-center justify-between mt-10 pt-6 border-t border-line/50 text-sm font-bold tracking-wide">
-            <Link
-              className={page <= 1 ? "pointer-events-none opacity-30 text-ink" : "text-ink hover:text-teal transition-colors"}
-              href={buildUrlV2(page - 1, status, q)}
-            >
-              ← Prev
-            </Link>
-            <span className="text-[10px] uppercase tracking-widest text-ink bg-white/50 dark:bg-ink/10 px-4 py-2 rounded-full border border-line/50">
-              Hal {page} dari {totalPages}
-            </span>
-            <Link
-              className={page >= totalPages ? "pointer-events-none opacity-30 text-ink" : "text-ink hover:text-teal transition-colors"}
-              href={buildUrlV2(page + 1, status, q)}
-            >
-              Next →
-            </Link>
-          </div>
-        </section>
+          {/* Database Search (Zero-Reload & Instant) */}
+          <AdminSemuaPengajuan
+            initialRows={rows}
+            initialTotal={total}
+            initialPage={page}
+            initialStatus={status ?? ""}
+            initialQ={q}
+            pageSize={PAGE_SIZE}
+          />
         </div>
       </div>
     </main>
