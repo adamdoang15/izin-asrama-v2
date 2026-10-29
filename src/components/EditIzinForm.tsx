@@ -10,9 +10,10 @@ const initialState: ActionState = {};
 interface EditIzinFormProps {
   izin: IzinRow;
   onClose: () => void;
+  onSuccess?: () => void;
 }
 
-export default function EditIzinForm({ izin, onClose }: EditIzinFormProps) {
+export default function EditIzinForm({ izin, onClose, onSuccess }: EditIzinFormProps) {
   const [state, formAction, pending] = useActionState(editIzinAction, initialState);
   const [tanggalKeluar, setTanggalKeluar] = useState(isoToWibInputValue(izin.tanggal_keluar));
   const [perkiraanKembali, setPerkiraanKembali] = useState(isoToWibInputValue(izin.perkiraan_kembali));
@@ -22,8 +23,11 @@ export default function EditIzinForm({ izin, onClose }: EditIzinFormProps) {
       : null;
 
   useEffect(() => {
-    if (state.success) onClose();
-  }, [state.success, onClose]);
+    if (state.success) {
+      onSuccess?.();
+      onClose();
+    }
+  }, [state.success, onClose, onSuccess]);
 
   return (
     <form action={formAction} className="rounded-md border border-line bg-paper p-4 space-y-4">

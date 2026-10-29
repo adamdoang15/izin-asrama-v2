@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import {
   setujuiIzinAction,
   tolakIzinAction,
@@ -16,7 +16,12 @@ import { JENIS_IZIN_LABEL, type IzinWithSantri } from "@/lib/types";
 
 const initialState: ActionState = {};
 
-export default function AdminIzinRow({ izin }: { izin: IzinWithSantri }) {
+export interface AdminIzinRowProps {
+  izin: IzinWithSantri;
+  onActionSuccess?: () => void;
+}
+
+export default function AdminIzinRow({ izin, onActionSuccess }: AdminIzinRowProps) {
   const [showTolak, setShowTolak] = useState(false);
   const [showMintaRevisi, setShowMintaRevisi] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
@@ -30,6 +35,25 @@ export default function AdminIzinRow({ izin }: { izin: IzinWithSantri }) {
     tandaiKembaliManualAction,
     initialState
   );
+
+  useEffect(() => {
+    if (
+      approveState.success ||
+      rejectState.success ||
+      revisiState.success ||
+      hapusState.success ||
+      kembaliManualState.success
+    ) {
+      onActionSuccess?.();
+    }
+  }, [
+    approveState.success,
+    rejectState.success,
+    revisiState.success,
+    hapusState.success,
+    kembaliManualState.success,
+    onActionSuccess,
+  ]);
 
   return (
     <li className="rounded-md border border-line bg-paper-raised px-4 py-3.5">
@@ -205,7 +229,7 @@ export default function AdminIzinRow({ izin }: { izin: IzinWithSantri }) {
             </div>
           )}
 
-          {showEdit && <EditIzinForm izin={izin} onClose={() => setShowEdit(false)} />}
+          {showEdit && <EditIzinForm izin={izin} onClose={() => setShowEdit(false)} onSuccess={onActionSuccess} />}
 
           {showHapus && (
             <form action={hapusAction} className="space-y-2.5">
@@ -239,4 +263,3 @@ export default function AdminIzinRow({ izin }: { izin: IzinWithSantri }) {
     </li>
   );
 }
-

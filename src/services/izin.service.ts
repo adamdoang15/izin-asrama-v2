@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { redis } from "@/lib/ratelimit";
-import { formatTanggal, jakartaDateParts } from "@/lib/format";
+import { formatTanggal, jakartaDateParts, jakartaDayRange } from "@/lib/format";
 import type { IzinRowWithUserJoin, StatusIzin, JenisIzin } from "@/lib/types";
 import { sendNotificationToPengurus, sendNotificationToUser } from "@/services/notification.service";
 import { getDailyActivityData } from "@/services/daily-activity.service";
@@ -144,10 +144,22 @@ export async function getIzinCountsHariIni(
   }
 
   if (redis) {
-    redis.set(cacheKey, counts, { ex: 60 }).catch(() => {});
+    redis.set(cacheKey, counts, { ex: 60 }).catch(() => { });
   }
 
   return counts;
+}
+
+export async function invalidateIzinCountsCache(): Promise<void> {
+  if (redis) {
+    try {
+      const { start } = jakartaDayRange();
+      const todayDateStr = start.slice(0, 10);
+      await redis.del(`cache:beranda:counts:${todayDateStr}`);
+    } catch (err) {
+      console.warn("[Redis] invalidateIzinCountsCache failed:", err);
+    }
+  }
 }
 
 export async function getIzinMenungguPersetujuan(): Promise<IzinRowWithUserJoin[]> {
@@ -273,7 +285,7 @@ export async function checkActiveIzinConflict(
 export async function checkBannedSunday(userId: number, tanggal_keluar: string): Promise<{ error?: string }> {
   const { year: outYear, month: outMonth, day: outDayDate } = jakartaDateParts(tanggal_keluar);
   const outDayOfWeek = new Date(Date.UTC(outYear, outMonth - 1, outDayDate)).getDay(); // 0 = Minggu
-  
+
   if (outDayOfWeek === 0) {
     const startOfPrevMonth = new Date(Date.UTC(outYear, outMonth - 2, 1) - (7 * 60 * 60 * 1000)).toISOString();
     const endOfMonth = new Date(Date.UTC(outYear, outMonth, 1) - (7 * 60 * 60 * 1000)).toISOString();
@@ -308,7 +320,7 @@ export async function checkBannedSunday(userId: number, tanggal_keluar: string):
 
           const daysUntilSunday = lateDayOfWeek === 0 ? 7 : 7 - lateDayOfWeek;
           const bannedSundayObj = new Date(lateDateObj.getTime() + (daysUntilSunday * 86400000));
-          
+
           const bannedSundayStr = `${bannedSundayObj.getUTCFullYear()}-${String(bannedSundayObj.getUTCMonth() + 1).padStart(2, '0')}-${String(bannedSundayObj.getUTCDate()).padStart(2, '0')}`;
           bannedSundays.push(bannedSundayStr);
         }
@@ -415,12 +427,12 @@ export async function createIzin(
     ? /android/i.test(deviceInfo.userAgent)
       ? "Android"
       : /iphone/i.test(deviceInfo.userAgent)
-      ? "iPhone"
-      : /windows/i.test(deviceInfo.userAgent)
-      ? "Windows PC"
-      : /macintosh|mac os/i.test(deviceInfo.userAgent)
-      ? "Mac"
-      : "Browser"
+        ? "iPhone"
+        : /windows/i.test(deviceInfo.userAgent)
+          ? "Windows PC"
+          : /macintosh|mac os/i.test(deviceInfo.userAgent)
+            ? "Mac"
+            : "Browser"
     : "Perangkat tidak diketahui";
 
   const rawModel = deviceInfo?.deviceModel?.trim();
@@ -428,8 +440,8 @@ export async function createIzin(
     ? /iphone/i.test(deviceSummary) && !/iphone/i.test(rawModel)
       ? `${rawModel} (iPhone)`
       : /android/i.test(deviceSummary) && !/android/i.test(rawModel)
-      ? `${rawModel} (Android)`
-      : rawModel
+        ? `${rawModel} (Android)`
+        : rawModel
     : deviceSummary;
 
   const logCatatan =
@@ -453,6 +465,7 @@ export async function createIzin(
     url: "/beranda",
   }).catch((err) => console.error("Gagal mengirim notifikasi pengajuan:", err));
 
+  invalidateIzinCountsCache().catch(() => { });
   return {};
 }
 
@@ -506,13 +519,14 @@ export async function approveIzin(
   });
 
   if (current?.user_id) {
-    await sendNotificationToUser(current.user_id, {
+    sendNotificationToUser(current.user_id, {
       title: "Izin Disetujui",
       body: "Pengajuan izin Anda telah disetujui oleh petugas.",
       url: "/beranda",
     }).catch((err) => console.error("Gagal mengirim notifikasi persetujuan:", err));
   }
 
+  invalidateIzinCountsCache().catch(() => { });
   return {};
 }
 
@@ -552,13 +566,14 @@ export async function rejectIzin(
   });
 
   if (current?.user_id) {
-    await sendNotificationToUser(current.user_id, {
+    sendNotificationToUser(current.user_id, {
       title: "Izin Ditolak",
       body: `Pengajuan izin Anda ditolak. Catatan: ${catatan}`,
       url: "/beranda",
     }).catch((err) => console.error("Gagal mengirim notifikasi penolakan:", err));
   }
 
+  invalidateIzinCountsCache().catch(() => { });
   return {};
 }
 
@@ -593,13 +608,14 @@ export async function requestIzinRevision(
   });
 
   if (current.user_id) {
-    await sendNotificationToUser(current.user_id, {
+    sendNotificationToUser(current.user_id, {
       title: "Pengajuan Izin Perlu Direvisi",
       body: `Catatan dari petugas: ${catatan}`,
       url: "/beranda",
     }).catch((err) => console.error("Gagal mengirim notifikasi minta revisi:", err));
   }
 
+  invalidateIzinCountsCache().catch(() => { });
   return {};
 }
 
@@ -710,6 +726,7 @@ export async function submitIzinRevision(
     url: "/beranda",
   }).catch((err) => console.error("Gagal mengirim notifikasi kirim revisi:", err));
 
+  invalidateIzinCountsCache().catch(() => { });
   return {};
 }
 
@@ -806,6 +823,7 @@ export async function markIzinReturned(
     url: "/beranda",
   }).catch((err) => console.error("Gagal mengirim notifikasi kepulangan:", err));
 
+  invalidateIzinCountsCache().catch(() => { });
   return {};
 }
 
@@ -855,12 +873,13 @@ export async function markIzinReturnedByPengurus(
   });
 
   const statusText = isTerlambat ? `terlambat ${lateMinutes} menit` : "tepat waktu";
-  await sendNotificationToUser(izin.user_id, {
+  sendNotificationToUser(izin.user_id, {
     title: isTerlambat ? "Kepulangan Ditandai Terlambat" : "Kepulangan Dikonfirmasi Petugas",
     body: `Petugas (${adminName}) menandai kepulangan Anda (${statusText}). Alasan: ${alasan}`,
     url: "/beranda",
   }).catch((err) => console.error("Gagal mengirim notifikasi kepulangan manual ke santri:", err));
 
+  invalidateIzinCountsCache().catch(() => { });
   return {};
 }
 
@@ -933,12 +952,13 @@ export async function editIzinByPengurus(
     },
   });
 
-  await sendNotificationToUser(before.user_id, {
+  sendNotificationToUser(before.user_id, {
     title: "Data Pengajuan Izin Diperbarui Petugas",
     body: `Petugas memperbarui data pengajuan izin Anda. Alasan: ${catatanPerubahan}`,
     url: "/beranda",
   }).catch((err) => console.error("Gagal mengirim notifikasi edit oleh pengurus:", err));
 
+  invalidateIzinCountsCache().catch(() => { });
   return {};
 }
 
@@ -976,12 +996,13 @@ export async function deleteIzinByPengurus(
     catatan: alasanHapus,
   });
 
-  await sendNotificationToUser(before.user_id, {
+  sendNotificationToUser(before.user_id, {
     title: "Pengajuan Izin Dihapus Petugas",
     body: `Petugas menghapus pengajuan izin Anda. Alasan: ${alasanHapus}`,
     url: "/beranda",
   }).catch((err) => console.error("Gagal mengirim notifikasi hapus oleh pengurus:", err));
 
+  invalidateIzinCountsCache().catch(() => { });
   return {};
 }
 
