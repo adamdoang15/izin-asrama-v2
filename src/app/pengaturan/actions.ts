@@ -3,7 +3,7 @@
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
-import { auth } from "@/lib/auth";
+import { auth, signOut } from "@/lib/auth";
 import { actionRatelimit } from "@/lib/ratelimit";
 import { getUserById, updateUser } from "@/services/user.service";
 
@@ -76,6 +76,6 @@ export async function changePasswordAction(
     return { error: result.error };
   }
 
-  revalidatePath("/pengaturan");
+  await signOut({ redirectTo: "/login" });
   return { success: true };
 }
