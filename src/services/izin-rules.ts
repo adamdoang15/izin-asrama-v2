@@ -98,16 +98,34 @@ export async function checkBannedSunday(
  */
 export async function checkWeekendAlphaLimit(
   userName: string | undefined,
-  tanggal_keluar: string
+  tanggal_keluar: string,
+  perkiraan_kembali?: string
 ): Promise<{ error?: string }> {
-  const outDate = new Date(tanggal_keluar);
-  const outDay = outDate.getDay(); // 0 = Minggu, 6 = Sabtu
+  const { year: outY, month: outM, day: outD } = jakartaDateParts(tanggal_keluar);
+  const startMs = Date.UTC(outY, outM - 1, outD);
 
-  if (outDay === 0 || outDay === 6) {
+  let endMs = startMs;
+  if (perkiraan_kembali) {
+    const { year: retY, month: retM, day: retD } = jakartaDateParts(perkiraan_kembali);
+    endMs = Date.UTC(retY, retM - 1, retD);
+  }
+
+  let isWeekend = false;
+  for (let t = startMs; t <= endMs; t += 86400000) {
+    const d = new Date(t).getDay(); // 0 = Minggu, 6 = Sabtu
+    if (d === 0 || d === 6) {
+      isWeekend = true;
+      break;
+    }
+  }
+
+  if (isWeekend) {
     try {
       if (userName) {
         const activityData = await getDailyActivityData();
-        const gelara = activityData.gelaraSummaries.find((g) => g.namaGelara === userName);
+        const clean = (s: string) => s.toLowerCase().replace(/\s+/g, "");
+        const userKey = clean(userName);
+        const gelara = activityData.gelaraSummaries.find((g) => clean(g.namaGelara) === userKey);
 
         if (gelara && gelara.totalTercatatMingguan > 0) {
           const persenPelanggaran = (gelara.jumlahAMingguan / gelara.totalTercatatMingguan) * 100;

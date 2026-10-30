@@ -69,7 +69,7 @@ export async function createIzin(
     return { error: bannedSundayCheck.error };
   }
 
-  const weekendCheck = await checkWeekendAlphaLimit(user?.name, tanggal_keluar);
+  const weekendCheck = await checkWeekendAlphaLimit(user?.name, tanggal_keluar, perkiraan_kembali);
   if (weekendCheck.error) {
     return { error: weekendCheck.error };
   }
@@ -166,7 +166,7 @@ export async function submitIzinRevision(
   await syncBlacklistStatus();
   const { data: user, error: userError } = await supabase
     .from("users")
-    .select("is_blacklisted, blacklist_reason, blacklist_until")
+    .select("name, is_blacklisted, blacklist_reason, blacklist_until")
     .eq("id", userId)
     .single();
 
@@ -187,6 +187,11 @@ export async function submitIzinRevision(
   const bannedSundayCheck = await checkBannedSunday(userId, input.tanggal_keluar);
   if (bannedSundayCheck.error) {
     return { error: bannedSundayCheck.error };
+  }
+
+  const weekendCheck = await checkWeekendAlphaLimit(user?.name, input.tanggal_keluar, input.perkiraan_kembali);
+  if (weekendCheck.error) {
+    return { error: weekendCheck.error };
   }
 
   const { error } = await supabase
