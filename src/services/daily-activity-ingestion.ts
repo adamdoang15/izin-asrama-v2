@@ -74,7 +74,8 @@ interface SheetDiscoveryCache {
 }
 
 const sheetDiscoveryCacheMap: Record<string, SheetDiscoveryCache> = {};
-const DISCOVERY_CACHE_TTL_MS = 5 * 60 * 1000; // 5 menit cache
+const DISCOVERY_CACHE_TTL_MS = 60 * 1000; // 1 menit cache
+const REDIS_CACHE_TTL_SECONDS = 60; // 1 menit cache (60 detik)
 
 /**
  * Normalisasi nama gelara untuk konsistensi pencocokan antar-sheet.
@@ -414,7 +415,7 @@ export async function getRawDailyActivityRecords(targetMonthId?: string): Promis
       if (records.length > 0) {
         memoryCacheMap[cacheKey] = { timestamp: now, data: records, sourceType: "google-sheet", sheetNames: sheetsToFetch };
         if (redis) {
-          redis.set(redisKey, { records, sourceType: "google-sheet", sheetNames: sheetsToFetch }, { ex: 600 }).catch(() => {});
+          redis.set(redisKey, { records, sourceType: "google-sheet", sheetNames: sheetsToFetch }, { ex: REDIS_CACHE_TTL_SECONDS }).catch(() => {});
         }
         return { records, sourceType: "google-sheet", sheetNames: sheetsToFetch };
       }
@@ -448,7 +449,7 @@ export async function getRawDailyActivityRecords(targetMonthId?: string): Promis
       if (records.length > 0) {
         memoryCacheMap[cacheKey] = { timestamp: now, data: records, sourceType: "google-sheet", sheetNames: sheetsToFetch };
         if (redis) {
-          redis.set(redisKey, { records, sourceType: "google-sheet", sheetNames: sheetsToFetch }, { ex: 600 }).catch(() => {});
+          redis.set(redisKey, { records, sourceType: "google-sheet", sheetNames: sheetsToFetch }, { ex: REDIS_CACHE_TTL_SECONDS }).catch(() => {});
         }
         return { records, sourceType: "google-sheet", sheetNames: sheetsToFetch };
       }
@@ -467,7 +468,7 @@ export async function getRawDailyActivityRecords(targetMonthId?: string): Promis
           const discovered = Array.from(new Set(json.map((r: { aktivitas?: string }) => r.aktivitas).filter(Boolean))) as string[];
           memoryCacheMap[cacheKey] = { timestamp: now, data: json, sourceType: "google-sheet", sheetNames: discovered };
           if (redis) {
-            redis.set(redisKey, { records: json, sourceType: "google-sheet", sheetNames: discovered }, { ex: 600 }).catch(() => {});
+            redis.set(redisKey, { records: json, sourceType: "google-sheet", sheetNames: discovered }, { ex: REDIS_CACHE_TTL_SECONDS }).catch(() => {});
           }
           return { records: json, sourceType: "google-sheet", sheetNames: discovered };
         }
