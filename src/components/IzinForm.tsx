@@ -10,6 +10,14 @@ interface IzinFormProps {
   isBlacklisted?: boolean;
   blacklistReason?: string | null;
   blacklistUntil?: string | null;
+  hasActiveIzin?: boolean;
+}
+
+function getMaxH2LocalString(): string {
+  const now = new Date();
+  const future = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2, 23, 59, 59);
+  const offset = future.getTimezoneOffset() * 60000;
+  return new Date(future.getTime() - offset).toISOString().slice(0, 16);
 }
 
 function getNowLocalString(): string {
@@ -54,7 +62,7 @@ async function getDeviceModel(): Promise<string | undefined> {
   return undefined;
 }
 
-export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUntil }: IzinFormProps) {
+export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUntil, hasActiveIzin }: IzinFormProps) {
   const [state, formAction, pending] = useActionState(ajukanIzinAction, initialState);
   const formRef = useRef<HTMLFormElement>(null);
   const [, startTransition] = useTransition();
@@ -63,6 +71,7 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
   const [perkiraanKembali, setPerkiraanKembali] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [minNow, setMinNow] = useState<string>("");
+  const [maxH2, setMaxH2] = useState<string>("");
   const [geoError, setGeoError] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
 
@@ -104,9 +113,14 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
 
   useEffect(() => {
     setMinNow(getNowLocalString());
+    setMaxH2(getMaxH2LocalString());
   }, []);
 
   useEffect(() => {
+    if (tanggalKeluar && maxH2 && tanggalKeluar > maxH2) {
+      setValidationError("Pengajuan izin paling cepat dapat diajukan H-2 sebelum waktu keluar.");
+      return;
+    }
     if (tanggalKeluar && perkiraanKembali) {
       if (new Date(perkiraanKembali) <= new Date(tanggalKeluar)) {
         setValidationError("Perkiraan waktu kembali harus lebih lambat dari waktu keluar.");
@@ -116,7 +130,7 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
     } else {
       setValidationError(null);
     }
-  }, [tanggalKeluar, perkiraanKembali]);
+  }, [tanggalKeluar, perkiraanKembali, maxH2]);
 
   useEffect(() => {
     if (state.success) {
@@ -127,6 +141,22 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
       setGeoError(null);
     }
   }, [state.success]);
+
+  if (hasActiveIzin) {
+    return (
+      <div className="rounded-md border border-amber/30 bg-amber/5 p-4 space-y-2 text-ink">
+        <div className="flex items-center gap-2 font-semibold text-sm text-amber-700 dark:text-amber-400">
+          <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Pengajuan Belum Selesai</span>
+        </div>
+        <p className="text-sm text-ink-soft">
+          Anda masih memiliki pengajuan/izin aktif atau yang memerlukan revisi. Selesaikan izin tersebut terlebih dahulu sebelum mengajukan izin baru.
+        </p>
+      </div>
+    );
+  }
 
   if (isBlacklisted) {
     return (
@@ -183,6 +213,7 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
             type="datetime-local"
             required
             min={minNow}
+            max={maxH2}
             value={tanggalKeluar}
             onChange={(e) => {
               const val = e.target.value;

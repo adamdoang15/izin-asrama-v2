@@ -7,6 +7,8 @@ import {
   checkActiveIzinConflict,
   checkBannedSunday,
   checkWeekendAlphaLimit,
+  checkUnresolvedIzin,
+  checkAdvanceNoticeLimit,
 } from "./izin-rules";
 import {
   getCurrentIzinStatus,
@@ -34,11 +36,19 @@ export async function createIzin(
   // Sync status jadwal aktif dan blacklist
   await Promise.all([syncScheduledIzinStatuses(), syncBlacklistStatus()]);
 
-  // Validasi konflik jadwal aktif
-  const conflict = await checkActiveIzinConflict(userId, tanggal_keluar, perkiraan_kembali);
-  if (conflict.error) return { error: conflict.error };
-  if (conflict.hasConflict) {
-    return { error: "Kamu masih memiliki pengajuan/izin aktif pada rentang waktu tersebut." };
+  // Validasi tidak ada izin berjalan atau yang memerlukan revisi
+  const unresolved = await checkUnresolvedIzin(userId);
+  if (unresolved.error) return { error: unresolved.error };
+  if (unresolved.hasUnresolved) {
+    return {
+      error: "Anda masih memiliki pengajuan/izin aktif atau yang memerlukan revisi. Selesaikan izin tersebut terlebih dahulu.",
+    };
+  }
+
+  // Validasi batas pengajuan maksimal H-2
+  const advanceCheck = checkAdvanceNoticeLimit(tanggal_keluar);
+  if (advanceCheck.error) {
+    return { error: advanceCheck.error };
   }
 
   // Check blacklist status
@@ -182,6 +192,11 @@ export async function submitIzinRevision(
     const reasonText = user?.blacklist_reason ? ` (Alasan: ${user.blacklist_reason})` : "";
     const untilText = user?.blacklist_until ? ` sampai ${formatTanggal(user.blacklist_until)}` : "";
     return { error: `Anda sedang diblacklist${untilText} dan tidak dapat mengajukan atau merevisi izin${reasonText}.` };
+  }
+
+  const advanceCheck = checkAdvanceNoticeLimit(input.tanggal_keluar);
+  if (advanceCheck.error) {
+    return { error: advanceCheck.error };
   }
 
   const bannedSundayCheck = await checkBannedSunday(userId, input.tanggal_keluar);

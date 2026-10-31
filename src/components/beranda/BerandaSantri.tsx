@@ -17,6 +17,9 @@ export async function BerandaSantri({ userId }: { userId: number }) {
   const { year, month, day } = jakartaDateParts();
   const todayStr = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   const isBlacklisted = Boolean(user?.is_blacklisted) && (!user?.blacklist_until || user.blacklist_until >= todayStr);
+  const hasActiveIzin = riwayat.some((i) =>
+    ["MENUNGGU", "PERLU_REVISI", "DISETUJUI", "SEDANG_KELUAR"].includes(i.status)
+  );
 
   return (
     <main className="flex-1 max-w-4xl mx-auto w-full px-6 py-12 md:py-20 space-y-12 relative z-10">
@@ -37,7 +40,7 @@ export async function BerandaSantri({ userId }: { userId: number }) {
             <h2 className="text-xs font-semibold uppercase tracking-widest text-teal">Ajukan Izin</h2>
             <p className="mt-2 text-3xl font-bold tracking-tight text-ink">Keperluan Baru</p>
           </div>
-          <IzinForm isBlacklisted={isBlacklisted} blacklistReason={user?.blacklist_reason} blacklistUntil={user?.blacklist_until} />
+          <IzinForm isBlacklisted={isBlacklisted} blacklistReason={user?.blacklist_reason} blacklistUntil={user?.blacklist_until} hasActiveIzin={hasActiveIzin} />
         </section>
 
         {/* History Section */}
