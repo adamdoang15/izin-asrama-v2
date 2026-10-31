@@ -33,6 +33,47 @@ export async function checkActiveIzinConflict(
 }
 
 /**
+ * Memeriksa apakah santri memiliki izin yang belum selesai (MENUNGGU, PERLU_REVISI, DISETUJUI, SEDANG_KELUAR).
+ */
+export async function checkUnresolvedIzin(
+  userId: number
+): Promise<{ hasUnresolved: boolean; error?: string }> {
+  const { data, error } = await supabase
+    .from("izin")
+    .select("id")
+    .eq("user_id", userId)
+    .in("status", ["MENUNGGU", "PERLU_REVISI", "DISETUJUI", "SEDANG_KELUAR"])
+    .limit(1);
+
+  if (error) {
+    return { hasUnresolved: false, error: `Gagal memeriksa status izin: ${error.message}` };
+  }
+
+  return { hasUnresolved: (data ?? []).length > 0 };
+}
+
+/**
+ * Memeriksa apakah tanggal keluar diajukan maksimal H-2 dari hari ini (WIB).
+ */
+export function checkAdvanceNoticeLimit(tanggal_keluar: string): { error?: string } {
+  const { year: curY, month: curM, day: curD } = jakartaDateParts();
+  const { year: outY, month: outM, day: outD } = jakartaDateParts(tanggal_keluar);
+
+  const todayUtcMs = Date.UTC(curY, curM - 1, curD);
+  const outUtcMs = Date.UTC(outY, outM - 1, outD);
+
+  const diffDays = Math.round((outUtcMs - todayUtcMs) / 86400000);
+
+  if (diffDays > 2) {
+    return {
+      error: "Pengajuan izin paling cepat dapat diajukan H-2 sebelum waktu keluar.",
+    };
+  }
+
+  return {};
+}
+
+/**
  * Memeriksa aturan penolakan izin hari Minggu jika akumulasi keterlambatan mencapai kelipatan 3 kali.
  */
 export async function checkBannedSunday(

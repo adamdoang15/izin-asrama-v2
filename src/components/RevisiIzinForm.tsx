@@ -7,6 +7,13 @@ import type { IzinRow } from "@/lib/types";
 
 const initialState: RevisiIzinState = {};
 
+function getMaxH2LocalString(): string {
+  const now = new Date();
+  const future = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2, 23, 59, 59);
+  const offset = future.getTimezoneOffset() * 60000;
+  return new Date(future.getTime() - offset).toISOString().slice(0, 16);
+}
+
 interface RevisiIzinFormProps {
   izin: IzinRow;
 }
@@ -18,8 +25,17 @@ export default function RevisiIzinForm({ izin }: RevisiIzinFormProps) {
   const [tanggalKeluar, setTanggalKeluar] = useState(isoToWibInputValue(izin.tanggal_keluar));
   const [perkiraanKembali, setPerkiraanKembali] = useState(isoToWibInputValue(izin.perkiraan_kembali));
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [maxH2, setMaxH2] = useState<string>("");
 
   useEffect(() => {
+    setMaxH2(getMaxH2LocalString());
+  }, []);
+
+  useEffect(() => {
+    if (tanggalKeluar && maxH2 && tanggalKeluar > maxH2) {
+      setValidationError("Pengajuan izin paling cepat dapat diajukan H-2 sebelum waktu keluar.");
+      return;
+    }
     if (tanggalKeluar && perkiraanKembali) {
       if (new Date(perkiraanKembali) <= new Date(tanggalKeluar)) {
         setValidationError("Perkiraan waktu kembali harus lebih lambat dari waktu keluar.");
@@ -29,7 +45,7 @@ export default function RevisiIzinForm({ izin }: RevisiIzinFormProps) {
     } else {
       setValidationError(null);
     }
-  }, [tanggalKeluar, perkiraanKembali]);
+  }, [tanggalKeluar, perkiraanKembali, maxH2]);
 
   if (!isOpen) {
     return (
@@ -124,6 +140,7 @@ export default function RevisiIzinForm({ izin }: RevisiIzinFormProps) {
               name="tanggal_keluar"
               type="datetime-local"
               required
+              max={maxH2}
               value={tanggalKeluar}
               onChange={(e) => {
                 const val = e.target.value;
