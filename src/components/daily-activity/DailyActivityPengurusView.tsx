@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import type ExcelJS from "exceljs";
 import type { DailyActivityDataResult, GelaraSummary } from "@/services/daily-activity.service";
 import DailyActivitySummary from "./DailyActivitySummary";
 import DailyActivityDetail from "./DailyActivityDetail";
@@ -17,6 +18,7 @@ export default function DailyActivityPengurusView({
   const [selectedGelaraForDetail, setSelectedGelaraForDetail] =
     useState<GelaraSummary | null>(null);
   const [overviewTab, setOverviewTab] = useState<"mingguan" | "bulanan" | "tahunan">("mingguan");
+  const [isExporting, setIsExporting] = useState(false);
 
   const currentWeek =
     initialData.weeks.find((w) => w.id === initialData.selectedWeekId) ||
@@ -103,59 +105,202 @@ export default function DailyActivityPengurusView({
 
   const handleDownloadExcel = async () => {
     try {
-      const XLSX = await import("xlsx");
+      setIsExporting(true);
+      const ExcelJS = await import("exceljs");
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = "Izin Asrama";
+      workbook.created = new Date();
 
-      const reportTitle = `LAPORAN BULAN ${initialData.month.label.toUpperCase()}`;
+      const borderStyle: Partial<ExcelJS.Borders> = {
+        top: { style: "thin", color: { argb: "FFCBD5E1" } },
+        left: { style: "thin", color: { argb: "FFCBD5E1" } },
+        bottom: { style: "thin", color: { argb: "FFCBD5E1" } },
+        right: { style: "thin", color: { argb: "FFCBD5E1" } },
+      };
 
-      const aoaData: any[][] = [
-        [reportTitle],
-        [], // Baris kosong untuk jarak
-        ["No.", "Nama Gelara", "Progress Bulanan", "Progress Alfa Bulanan"] // Header tabel
+      const headerFill: ExcelJS.Fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF0C2438" }, // Deep Navy khas Izin Asrama
+      };
+
+      const headerFont: Partial<ExcelJS.Font> = {
+        name: "Calibri",
+        size: 11,
+        bold: true,
+        color: { argb: "FFFFFFFF" },
+      };
+
+      // ----------------------------------------------------
+      // 1. SHEET 1: Rincian Gelara
+      // ----------------------------------------------------
+      const sheetGelara = workbook.addWorksheet("Rincian Gelara", {
+        views: [{ showGridLines: true }],
+      });
+
+      sheetGelara.columns = [
+        { key: "no", width: 8 },
+        { key: "nama", width: 34 },
+        { key: "progress", width: 22 },
+        { key: "alpha", width: 24 },
       ];
 
-      initialData.gelaraSummaries.forEach((s, index) => {
+      // Baris 1: Judul Laporan
+      sheetGelara.mergeCells("A1:D1");
+      const titleGelara = sheetGelara.getCell("A1");
+      titleGelara.value = `LAPORAN AKTIVITAS GELARA - BULAN ${initialData.month.label.toUpperCase()}`;
+      titleGelara.font = { name: "Calibri", size: 14, bold: true, color: { argb: "FF0C2438" } };
+      titleGelara.alignment = { vertical: "middle", horizontal: "center" };
+      titleGelara.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFF0FDFA" }, // Soft Teal Accent
+      };
+      sheetGelara.getRow(1).height = 36;
+
+      // Baris 2: Subtitle / Tanggal Download
+      sheetGelara.mergeCells("A2:D2");
+      const subGelara = sheetGelara.getCell("A2");
+      const nowFormatted = new Date().toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      subGelara.value = `Diunduh pada: ${nowFormatted} WIB`;
+      subGelara.font = { name: "Calibri", size: 9, italic: true, color: { argb: "FF64748B" } };
+      subGelara.alignment = { vertical: "middle", horizontal: "center" };
+      sheetGelara.getRow(2).height = 20;
+
+      // Baris 3: Pemisah
+      sheetGelara.getRow(3).height = 10;
+
+      // Baris 4: Header Tabel
+      const headerGelaraRow = sheetGelara.getRow(4);
+      headerGelaraRow.values = ["No.", "Nama Gelara", "Progress Bulanan", "Progress Alfa Bulanan"];
+      headerGelaraRow.height = 28;
+      headerGelaraRow.eachCell((cell, colNumber) => {
+        cell.fill = headerFill;
+        cell.font = headerFont;
+        cell.alignment = {
+          vertical: "middle",
+          horizontal: colNumber === 2 ? "left" : "center",
+        };
+        cell.border = borderStyle;
+      });
+
+      // Baris Data
+      initialData.gelaraSummaries.forEach((s, idx) => {
+        const rowNumber = idx + 5;
+        const row = sheetGelara.getRow(rowNumber);
         const persenAlphaBulanan = s.totalTercatatBulanan > 0
           ? Number(((s.jumlahABulanan / s.totalTercatatBulanan) * 100).toFixed(1))
           : null;
 
-        aoaData.push([
-          index + 1,
+        row.values = [
+          idx + 1,
           s.namaGelara,
           s.progressBulanan !== null ? `${s.progressBulanan}%` : "-",
           persenAlphaBulanan !== null ? `${persenAlphaBulanan}%` : "-",
-        ]);
+        ];
+        row.height = 22;
+
+        const isOdd = idx % 2 === 1;
+        const rowBg = isOdd ? "FFF8FAFC" : "FFFFFFFF";
+
+        row.eachCell((cell, colNumber) => {
+          cell.font = { name: "Calibri", size: 10.5 };
+          cell.border = borderStyle;
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: rowBg },
+          };
+          cell.alignment = {
+            vertical: "middle",
+            horizontal: colNumber === 2 ? "left" : "center",
+          };
+        });
       });
 
-      const worksheet = XLSX.utils.aoa_to_sheet(aoaData);
-
-      // Merge cell judul dari kolom A sampai D (indeks 0 - 3) pada baris pertama (indeks 0)
-      worksheet["!merges"] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }
-      ];
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Rincian Gelara");
-
+      // ----------------------------------------------------
+      // 2. SHEET 2: Statistik Kelas
+      // ----------------------------------------------------
       if (initialData.kelasStatistikBulanan && initialData.kelasStatistikBulanan.length > 0) {
-        const kelasAoa: any[][] = [
-          [`STATISTIK AKTIVITAS PER KELAS - ${initialData.month.label.toUpperCase()}`],
-          [],
-          [
-            "No.",
-            "Kelas",
-            "Jumlah Santri",
-            "Progress Sholat",
-            "Alpha Sholat",
-            "Sakit Sholat",
-            "Izin Sholat",
-            "Progress Keseluruhan",
-            "Alpha Total",
-            "Sakit Total",
-            "Izin Total",
-          ],
+        const sheetKelas = workbook.addWorksheet("Statistik Kelas", {
+          views: [{ showGridLines: true }],
+        });
+
+        sheetKelas.columns = [
+          { key: "no", width: 8 },
+          { key: "kelas", width: 18 },
+          { key: "santri", width: 16 },
+          { key: "sholat_prog", width: 18 },
+          { key: "sholat_a", width: 15 },
+          { key: "sholat_s", width: 15 },
+          { key: "sholat_i", width: 15 },
+          { key: "overall_prog", width: 24 },
+          { key: "overall_a", width: 15 },
+          { key: "overall_s", width: 15 },
+          { key: "overall_i", width: 15 },
         ];
 
+        // Baris 1: Judul
+        sheetKelas.mergeCells("A1:K1");
+        const titleKelas = sheetKelas.getCell("A1");
+        titleKelas.value = `STATISTIK AKTIVITAS PER KELAS - BULAN ${initialData.month.label.toUpperCase()}`;
+        titleKelas.font = { name: "Calibri", size: 14, bold: true, color: { argb: "FF0C2438" } };
+        titleKelas.alignment = { vertical: "middle", horizontal: "center" };
+        titleKelas.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FFF0FDFA" },
+        };
+        sheetKelas.getRow(1).height = 36;
+
+        // Baris 2: Subtitle
+        sheetKelas.mergeCells("A2:K2");
+        const subKelas = sheetKelas.getCell("A2");
+        subKelas.value = `Diunduh pada: ${nowFormatted} WIB`;
+        subKelas.font = { name: "Calibri", size: 9, italic: true, color: { argb: "FF64748B" } };
+        subKelas.alignment = { vertical: "middle", horizontal: "center" };
+        sheetKelas.getRow(2).height = 20;
+
+        // Baris 3: Pemisah
+        sheetKelas.getRow(3).height = 10;
+
+        // Baris 4: Header
+        const headerKelasRow = sheetKelas.getRow(4);
+        headerKelasRow.values = [
+          "No.",
+          "Kelas",
+          "Jumlah Santri",
+          "Progress Sholat",
+          "Alpha Sholat",
+          "Sakit Sholat",
+          "Izin Sholat",
+          "Progress Keseluruhan",
+          "Alpha Total",
+          "Sakit Total",
+          "Izin Total",
+        ];
+        headerKelasRow.height = 28;
+        headerKelasRow.eachCell((cell, colNumber) => {
+          cell.fill = headerFill;
+          cell.font = headerFont;
+          cell.alignment = {
+            vertical: "middle",
+            horizontal: colNumber === 2 ? "left" : "center",
+          };
+          cell.border = borderStyle;
+        });
+
+        // Baris Data
         initialData.kelasStatistikBulanan.forEach((k, idx) => {
-          kelasAoa.push([
+          const rowNumber = idx + 5;
+          const row = sheetKelas.getRow(rowNumber);
+          row.values = [
             idx + 1,
             k.kelas === "Tanpa Kelas" ? "Tanpa Kelas" : `Kelas ${k.kelas}`,
             k.jumlahSantri,
@@ -167,18 +312,45 @@ export default function DailyActivityPengurusView({
             k.overallAlpha,
             k.overallSakit,
             k.overallIzin,
-          ]);
-        });
+          ];
+          row.height = 22;
 
-        const kelasSheet = XLSX.utils.aoa_to_sheet(kelasAoa);
-        kelasSheet["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 10 } }];
-        XLSX.utils.book_append_sheet(workbook, kelasSheet, "Statistik Kelas");
+          const isOdd = idx % 2 === 1;
+          const rowBg = isOdd ? "FFF8FAFC" : "FFFFFFFF";
+
+          row.eachCell((cell, colNumber) => {
+            cell.font = { name: "Calibri", size: 10.5 };
+            cell.border = borderStyle;
+            cell.fill = {
+              type: "pattern",
+              pattern: "solid",
+              fgColor: { argb: rowBg },
+            };
+            cell.alignment = {
+              vertical: "middle",
+              horizontal: colNumber === 2 ? "left" : "center",
+            };
+          });
+        });
       }
 
-      const fileName = `Laporan_Aktivitas_${initialData.month.label.replace(/\s+/g, "_")}.xlsx`;
-      XLSX.writeFile(workbook, fileName);
+      // Generate file buffer & trigger download
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Laporan_Aktivitas_${initialData.month.label.replace(/\s+/g, "_")}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error("Failed to export to Excel", error);
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -289,15 +461,28 @@ export default function DailyActivityPengurusView({
           <div className="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
             <button
               onClick={handleDownloadExcel}
-              className="group flex items-center justify-center gap-2 rounded-xl border border-ink/20 dark:border-line bg-transparent px-4 py-2.5 text-sm font-semibold text-ink transition-all hover:border-ink hover:bg-ink/5 focus:outline-none focus:ring-2 focus:ring-ink/50 w-full sm:w-auto"
+              disabled={isExporting}
+              className="group flex items-center justify-center gap-2 rounded-xl border border-ink/20 dark:border-line bg-transparent px-4 py-2.5 text-sm font-semibold text-ink transition-all hover:border-ink hover:bg-ink/5 focus:outline-none focus:ring-2 focus:ring-ink/50 w-full sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               title="Download Excel"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="opacity-70 group-hover:opacity-100 transition-opacity">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" x2="12" y1="15" y2="3" />
-              </svg>
-              <span>Download Excel</span>
+              {isExporting ? (
+                <>
+                  <svg className="animate-spin -ml-1 mr-1 h-4 w-4 text-ink" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                  </svg>
+                  <span>Mengekspor...</span>
+                </>
+              ) : (
+                <>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="opacity-70 group-hover:opacity-100 transition-opacity">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" x2="12" y1="15" y2="3" />
+                  </svg>
+                  <span>Download Excel</span>
+                </>
+              )}
             </button>
 
             <div className="bg-paper-raised/60 dark:bg-ink/5 p-3 rounded-2xl border border-line/50 flex flex-col sm:flex-row sm:items-center gap-3 shadow-sm w-full md:w-auto">
