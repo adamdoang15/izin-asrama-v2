@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import type { StatusIzin } from "@/lib/types";
 import { jakartaDateParts } from "@/lib/format";
 import { getDailyActivityData } from "@/services/daily-activity.service";
 
@@ -37,19 +38,21 @@ export async function checkActiveIzinConflict(
  */
 export async function checkUnresolvedIzin(
   userId: number
-): Promise<{ hasUnresolved: boolean; error?: string }> {
+): Promise<{ hasUnresolved: boolean; status?: StatusIzin; error?: string }> {
   const { data, error } = await supabase
     .from("izin")
-    .select("id")
+    .select("id, status")
     .eq("user_id", userId)
     .in("status", ["MENUNGGU", "PERLU_REVISI", "DISETUJUI", "SEDANG_KELUAR"])
+    .order("created_at", { ascending: false })
     .limit(1);
 
   if (error) {
     return { hasUnresolved: false, error: `Gagal memeriksa status izin: ${error.message}` };
   }
 
-  return { hasUnresolved: (data ?? []).length > 0 };
+  const row = data?.[0];
+  return { hasUnresolved: Boolean(row), status: row?.status as StatusIzin | undefined };
 }
 
 /**

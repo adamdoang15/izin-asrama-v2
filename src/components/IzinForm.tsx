@@ -11,6 +11,7 @@ interface IzinFormProps {
   blacklistReason?: string | null;
   blacklistUntil?: string | null;
   hasActiveIzin?: boolean;
+  activeIzinStatus?: string | null;
 }
 
 function getMaxH2LocalString(): string {
@@ -62,7 +63,7 @@ async function getDeviceModel(): Promise<string | undefined> {
   return undefined;
 }
 
-export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUntil, hasActiveIzin }: IzinFormProps) {
+export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUntil, hasActiveIzin, activeIzinStatus }: IzinFormProps) {
   const [state, formAction, pending] = useActionState(ajukanIzinAction, initialState);
   const formRef = useRef<HTMLFormElement>(null);
   const [, startTransition] = useTransition();
@@ -73,11 +74,24 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
   const [minNow, setMinNow] = useState<string>("");
   const [maxH2, setMaxH2] = useState<string>("");
   const [geoError, setGeoError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
 
   const handleAjukan = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     setGeoError(null);
+    setSubmitError(null);
+
+    if (hasActiveIzin) {
+      const msg =
+        activeIzinStatus === "PERLU_REVISI"
+          ? "Pengajuan izin Anda sebelumnya memerlukan perbaikan. Silakan periksa catatan petugas dan kirim revisi pada riwayat pengajuan terlebih dahulu."
+          : activeIzinStatus === "MENUNGGU"
+          ? "Pengajuan izin Anda sebelumnya masih menunggu persetujuan dari petugas."
+          : "Anda masih memiliki izin aktif yang sedang berjalan. Selesaikan izin tersebut terlebih dahulu sebelum mengajukan yang baru.";
+      setSubmitError(msg);
+      return;
+    }
 
     if (!formRef.current?.checkValidity()) {
       formRef.current?.reportValidity();
@@ -142,21 +156,6 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
     }
   }, [state.success]);
 
-  if (hasActiveIzin) {
-    return (
-      <div className="rounded-md border border-amber/30 bg-amber/5 p-4 space-y-2 text-ink">
-        <div className="flex items-center gap-2 font-semibold text-sm text-amber-700 dark:text-amber-400">
-          <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span>Pengajuan Belum Selesai</span>
-        </div>
-        <p className="text-sm text-ink-soft">
-          Anda masih memiliki pengajuan/izin aktif atau yang memerlukan revisi. Selesaikan izin tersebut terlebih dahulu sebelum mengajukan izin baru.
-        </p>
-      </div>
-    );
-  }
 
   if (isBlacklisted) {
     return (
@@ -242,6 +241,11 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
       {validationError && (
         <p className="text-sm text-clay" role="alert">
           {validationError}
+        </p>
+      )}
+      {submitError && (
+        <p className="text-sm text-clay" role="alert">
+          {submitError}
         </p>
       )}
       {geoError && <p className="text-sm text-clay" role="alert">{geoError}</p>}
