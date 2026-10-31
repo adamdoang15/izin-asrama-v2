@@ -61,6 +61,10 @@ export default function PanduanPage() {
 
   const faqs = [
     {
+      q: "Kapan saya bisa mulai mengajukan izin kepulangan/keluar?",
+      a: "Pengajuan izin kini hanya dapat diajukan paling cepat dua hari sebelum tanggal keberangkatan (H-2), dengan ketentuan tidak ada izin aktif atau revisi yang belum diselesaikan.",
+    },
+    {
       q: "Mengapa aplikasi meminta izin akses lokasi (GPS)?",
       a: "Lokasi GPS hanya diminta saat gelara menekan tombol 'Saya sudah kembali' untuk memvalidasi bahwa gelara benar-benar sudah berada di area/radius asrama. Aplikasi tidak melacak lokasi gelara secara terus-menerus.",
     },
@@ -146,6 +150,24 @@ export default function PanduanPage() {
               <li className="flex items-start gap-2">
                 <span className="mt-1 text-teal">•</span>
                 <span>
+                  <strong className="text-ink">Penyelesaian Izin:</strong> Pengajuan izin baru hanya dapat dilakukan jika abang/kakak tidak memiliki izin yang sedang berjalan atau pengajuan yang berstatus perlu revisi. Pastikan proses izin sebelumnya telah selesai sepenuhnya sebelum membuat pengajuan baru.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="mt-1 text-teal">•</span>
+                <span>
+                  <strong className="text-ink">Waktu Pengajuan:</strong> Pengajuan izin kini hanya dapat diajukan paling cepat dua hari sebelum tanggal keberangkatan (H-2). Hal ini diterapkan agar evaluasi kehadiran daily activity tetap relevan dan akurat.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="mt-1 text-teal">•</span>
+                <span>
+                  <strong className="text-ink">Evaluasi Kehadiran dan Aktivitas Harian:</strong> Sistem akan memvalidasi batas ketidakhadiran (alfa) pada minggu berjalan secara otomatis. Batas pelanggaran mingguan 10%.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="mt-1 text-teal">•</span>
+                <span>
                   <strong className="text-ink">Wewenang Persetujuan Izin:</strong>
                   <ul className="mt-1.5 list-disc pl-5 space-y-1">
                     <li>
@@ -160,7 +182,7 @@ export default function PanduanPage() {
               <li className="flex items-start gap-2">
                 <span className="mt-1 text-teal">•</span>
                 <span>
-                  <strong className="text-ink">Batasan Izin Rekreasi:</strong> Izin rekreasi hanya dapat diajukan maksimal <strong>1 kali dalam satu bulan</strong>.
+                  <strong className="text-ink">Batasan Izin:</strong> Izin rekreasi, Menginap dan Keluarga hanya dapat diajukan maksimal <strong>1 kali dalam satu bulan</strong>.
                 </span>
               </li>
               <li className="flex items-start gap-2">
@@ -184,7 +206,7 @@ export default function PanduanPage() {
               <li className="flex items-start gap-2">
                 <span className="mt-1 text-clay">•</span>
                 <span>
-                  <strong className="text-clay">Sanksi Keterlambatan Tanpa Alasan Jelas:</strong> Jika gelara terlambat dengan alasan yang tidak meyakinkan, maka akan di-blacklist dalam perizinan selama 1 minggu.
+                  <strong className="text-clay">Sanksi Keterlambatan Tanpa Alasan Jelas:</strong> Jika gelara memiliki akumulasi keterlambatan 3 kali, maka sistem akan melakukan blacklist otomatis pengajuan izin di hari sabtu dan minggu (di minggu berjalan).
                 </span>
               </li>
               <li className="flex items-start gap-2">

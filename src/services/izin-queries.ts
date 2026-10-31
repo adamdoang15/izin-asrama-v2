@@ -54,63 +54,31 @@ export async function getIzinCountsHariIni(
 
   const counts = { MENUNGGU: 0, PERLU_REVISI: 0, DISETUJUI: 0, SEDANG_KELUAR: 0, SUDAH_KEMBALI: 0, DITOLAK: 0 } as Record<string, number>;
 
-  // Query 1: MENUNGGU, PERLU_REVISI, SUDAH_KEMBALI, DITOLAK -> dibuat hari ini
-  const { data: todayData, error: todayError } = await supabase
-    .from("izin")
-    .select("status", { count: "exact", head: false })
-    .gte("created_at", dayStart)
-    .lt("created_at", dayEnd);
+  // Ambil data statistik secara paralel:
+  // - MENUNGGU & PERLU_REVISI dihitung akumulatif (semua antrean aktif, tanpa filter tanggal dibuat)
+  // - SEDANG_KELUAR real-time saat ini
+  // - DISETUJUI, SUDAH_KEMBALI, DITOLAK sesuai filter hari ini
+  const [queueRes, disetujuiRes, sedangKeluarRes, sudahKembaliRes, ditolakRes] = await Promise.all([
+    supabase.from("izin").select("status").in("status", ["MENUNGGU", "PERLU_REVISI"]),
+    supabase.from("izin").select("*", { count: "exact", head: true }).eq("status", "DISETUJUI").gte("tanggal_keluar", dayStart).lt("tanggal_keluar", dayEnd),
+    supabase.from("izin").select("*", { count: "exact", head: true }).eq("status", "SEDANG_KELUAR"),
+    supabase.from("izin").select("*", { count: "exact", head: true }).eq("status", "SUDAH_KEMBALI").gte("returned_at", dayStart).lt("returned_at", dayEnd),
+    supabase.from("izin").select("*", { count: "exact", head: true }).eq("status", "DITOLAK").gte("created_at", dayStart).lt("created_at", dayEnd),
+  ]);
 
-  if (todayError) {
-    console.error("Gagal mengambil statistik izin hari ini:", todayError.message);
-  } else {
-    const skipStatuses = new Set(["SEDANG_KELUAR", "DISETUJUI", "SUDAH_KEMBALI"]);
-    for (const row of todayData ?? []) {
-      if (row.status in counts && !skipStatuses.has(row.status)) {
-        counts[row.status]++;
-      }
-    }
+  if (queueRes.error) console.error("Gagal mengambil antrean izin:", queueRes.error.message);
+  if (disetujuiRes.error) console.error("Gagal mengambil disetujui hari ini:", disetujuiRes.error.message);
+  if (sedangKeluarRes.error) console.error("Gagal mengambil sedang keluar:", sedangKeluarRes.error.message);
+  if (sudahKembaliRes.error) console.error("Gagal mengambil sudah kembali hari ini:", sudahKembaliRes.error.message);
+  if (ditolakRes.error) console.error("Gagal mengambil ditolak hari ini:", ditolakRes.error.message);
+
+  for (const row of queueRes.data ?? []) {
+    if (row.status in counts) counts[row.status]++;
   }
-
-  // Query 2: DISETUJUI -> tanggal_keluar hari ini
-  const { count: disetujui, error: dError } = await supabase
-    .from("izin")
-    .select("*", { count: "exact", head: true })
-    .eq("status", "DISETUJUI")
-    .gte("tanggal_keluar", dayStart)
-    .lt("tanggal_keluar", dayEnd);
-
-  if (dError) {
-    console.error("Gagal mengambil jumlah disetujui hari ini:", dError.message);
-  } else {
-    counts.DISETUJUI = disetujui ?? 0;
-  }
-
-  // Query 3: SEDANG_KELUAR -> real-time
-  const { count: sedangKeluar, error: skError } = await supabase
-    .from("izin")
-    .select("*", { count: "exact", head: true })
-    .eq("status", "SEDANG_KELUAR");
-
-  if (skError) {
-    console.error("Gagal mengambil jumlah sedang keluar:", skError.message);
-  } else {
-    counts.SEDANG_KELUAR = sedangKeluar ?? 0;
-  }
-
-  // Query 4: SUDAH_KEMBALI -> kembali hari ini
-  const { count: sudahKembali, error: rError } = await supabase
-    .from("izin")
-    .select("*", { count: "exact", head: true })
-    .eq("status", "SUDAH_KEMBALI")
-    .gte("returned_at", dayStart)
-    .lt("returned_at", dayEnd);
-
-  if (rError) {
-    console.error("Gagal mengambil jumlah sudah kembali hari ini:", rError.message);
-  } else {
-    counts.SUDAH_KEMBALI = sudahKembali ?? 0;
-  }
+  counts.DISETUJUI = disetujuiRes.count ?? 0;
+  counts.SEDANG_KELUAR = sedangKeluarRes.count ?? 0;
+  counts.SUDAH_KEMBALI = sudahKembaliRes.count ?? 0;
+  counts.DITOLAK = ditolakRes.count ?? 0;
 
   if (redis) {
     redis.set(cacheKey, counts, { ex: 60 }).catch(() => {});

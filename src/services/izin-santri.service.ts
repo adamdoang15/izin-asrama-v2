@@ -40,8 +40,18 @@ export async function createIzin(
   const unresolved = await checkUnresolvedIzin(userId);
   if (unresolved.error) return { error: unresolved.error };
   if (unresolved.hasUnresolved) {
+    if (unresolved.status === "PERLU_REVISI") {
+      return {
+        error: "Pengajuan izin Anda sebelumnya memerlukan perbaikan. Silakan periksa catatan petugas dan kirim revisi pada riwayat pengajuan terlebih dahulu.",
+      };
+    }
+    if (unresolved.status === "MENUNGGU") {
+      return {
+        error: "Pengajuan izin Anda sebelumnya masih menunggu persetujuan dari petugas.",
+      };
+    }
     return {
-      error: "Anda masih memiliki pengajuan/izin aktif atau yang memerlukan revisi. Selesaikan izin tersebut terlebih dahulu.",
+      error: "Anda masih memiliki izin aktif yang sedang berjalan. Selesaikan izin tersebut terlebih dahulu sebelum mengajukan yang baru.",
     };
   }
 
