@@ -174,8 +174,25 @@ export async function getDailyActivityData(params?: {
   gelara?: string;
 }): Promise<DailyActivityDataResult> {
   const defaultPeriod = getActiveYearAndMonth();
-  const requestedMonthId = params?.monthId || defaultPeriod.monthId;
-  const { records, sourceType, sheetNames } = await getRawDailyActivityRecords(requestedMonthId);
+  let requestedMonthId = params?.monthId || defaultPeriod.monthId;
+  let { records, sourceType, sheetNames } = await getRawDailyActivityRecords(requestedMonthId);
+
+  // Jika tanpa filter parameter bulan dan bulan default menghasilkan 0 data,
+  // coba fallback otomatis ke bulan terbaru yang ada datanya
+  if (!params?.monthId && records.length === 0) {
+    const sheetMap = getConfiguredSheetMap();
+    const prevMonths = Object.keys(sheetMap).filter((m) => m < requestedMonthId).sort();
+    const fallbackMonth = prevMonths[prevMonths.length - 1];
+    if (fallbackMonth) {
+      const fallbackData = await getRawDailyActivityRecords(fallbackMonth);
+      if (fallbackData.records.length > 0) {
+        requestedMonthId = fallbackMonth;
+        records = fallbackData.records;
+        sourceType = fallbackData.sourceType;
+        sheetNames = fallbackData.sheetNames;
+      }
+    }
+  }
 
   const activeSheetNames = sheetNames && sheetNames.length > 0
     ? sheetNames
@@ -202,9 +219,7 @@ export async function getDailyActivityData(params?: {
       monthSet.add(r.tanggal.slice(0, 7));
     }
   });
-  if (monthSet.size === 0) {
-    monthSet.add(defaultPeriod.monthId);
-  }
+  monthSet.add(defaultPeriod.monthId);
 
   const availableMonths: MonthPeriod[] = Array.from(monthSet)
     .sort()
