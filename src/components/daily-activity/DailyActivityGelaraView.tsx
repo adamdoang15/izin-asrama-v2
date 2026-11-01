@@ -56,6 +56,7 @@ export default function DailyActivityGelaraView({
   }, [initialData.absentActivities, mySummary]);
 
   const displayedAbsences = useMemo(() => {
+    if (!mySummary) return [];
     if (periodTab === "mingguan") {
       return myAbsentActivities.filter(
         (a) => a.tanggal >= currentWeek.startDate && a.tanggal <= currentWeek.endDate
@@ -66,31 +67,20 @@ export default function DailyActivityGelaraView({
     );
   }, [myAbsentActivities, periodTab, currentWeek, initialData.selectedMonthId]);
 
-  if (!mySummary) {
-    return (
-      <main className="flex-1 max-w-4xl mx-auto w-full px-6 py-12 space-y-6">
-        <div className="glass-panel p-12 text-center flex flex-col items-center justify-center">
-          <p className="text-xl font-bold tracking-tight">Data Aktivitas Belum Ditemukan</p>
-          <p className="text-sm text-ink-soft mt-3 max-w-md">
-            Data harian gelara atas nama <span className="font-bold text-ink">{userName}</span> belum tercatat pada periode ini.
-          </p>
-        </div>
-      </main>
-    );
-  }
+  
 
   const totalTidakHadirMingguan =
-    mySummary.jumlahAMingguan + (mySummary.jumlahSMingguan || 0) + (mySummary.jumlahIMingguan || 0);
+    mySummary ? mySummary.jumlahAMingguan + (mySummary.jumlahSMingguan || 0) + (mySummary.jumlahIMingguan || 0) : 0;
   const totalTidakHadirBulanan =
-    mySummary.jumlahABulanan + (mySummary.jumlahSBulanan || 0) + (mySummary.jumlahIBulanan || 0);
+    mySummary ? mySummary.jumlahABulanan + (mySummary.jumlahSBulanan || 0) + (mySummary.jumlahIBulanan || 0) : 0;
 
   const persenAlphaMingguan =
-    mySummary.totalTercatatMingguan > 0
+    mySummary && mySummary.totalTercatatMingguan > 0
       ? Number(((mySummary.jumlahAMingguan / mySummary.totalTercatatMingguan) * 100).toFixed(1))
       : null;
 
   const persenAlphaBulanan =
-    mySummary.totalTercatatBulanan > 0
+    mySummary && mySummary.totalTercatatBulanan > 0
       ? Number(((mySummary.jumlahABulanan / mySummary.totalTercatatBulanan) * 100).toFixed(1))
       : null;
 
@@ -102,7 +92,7 @@ export default function DailyActivityGelaraView({
             Daily Activity.
           </h1>
           <p className="mt-4 md:mt-6 text-lg font-medium text-ink-soft md:text-xl leading-relaxed">
-            Rapor pelanggaran harian atas nama <span className="font-bold text-ink">{mySummary.namaGelara}</span> untuk periode bulan <span className="text-teal font-bold">{initialData.month.label}</span>.
+            Rapor pelanggaran harian atas nama <span className="font-bold text-ink">{mySummary?.namaGelara || userName}</span> untuk periode bulan <span className="text-teal font-bold">{initialData.month.label}</span>.
           </p>
         </div>
       </div>
@@ -160,7 +150,19 @@ export default function DailyActivityGelaraView({
         </div>
       </div>
 
-      {/* Progress Cards: Persentase Pelanggaran */}
+      {!mySummary ? (
+        <div className="glass-panel p-12 text-center flex flex-col items-center justify-center my-6">
+          <p className="text-xl font-bold tracking-tight">Data Aktivitas Belum Ditemukan</p>
+          <p className="text-sm text-ink-soft mt-3 max-w-md">
+            Data harian gelara atas nama <span className="font-bold text-ink">{userName}</span> belum tercatat pada periode <span className="font-bold text-ink">{initialData.month.label}</span>.
+          </p>
+          <p className="text-xs text-ink-soft/80 mt-2">
+            Silakan pilih bulan sebelumnya pada dropdown di atas untuk melihat riwayat aktivitas.
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Progress Cards: Persentase Pelanggaran */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
         {/* Card Mingguan */}
         <div
@@ -311,6 +313,9 @@ export default function DailyActivityGelaraView({
           </ul>
         )}
       </section>
-    </main>
+            </>
+      )
+    }
+</main>
   );
 }
