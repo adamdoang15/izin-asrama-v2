@@ -16,12 +16,7 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("system");
-
-  // Sinkronkan state React dengan localStorage saat pertama kali mount
-  useEffect(() => {
-    setThemeState(getStoredTheme());
-  }, []);
+  const [theme, setThemeState] = useState<Theme>(getStoredTheme);
 
   // Terapkan class .dark setiap kali theme berubah
   useEffect(() => {

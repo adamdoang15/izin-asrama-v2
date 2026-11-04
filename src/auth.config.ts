@@ -24,7 +24,6 @@ export const authConfig: NextAuthConfig = {
       const role = auth?.user?.role;
 
       const isRootRoute = nextUrl.pathname === "/";
-      const isLoginRoute = nextUrl.pathname === "/login";
       const isKelolaAkunRoute = nextUrl.pathname.startsWith("/kelola-akun");
       const isBerandaRoute = nextUrl.pathname.startsWith("/beranda");
       const isPengaturanRoute = nextUrl.pathname.startsWith("/pengaturan");

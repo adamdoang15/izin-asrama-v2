@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { kirimRevisiIzinAction, type RevisiIzinState } from "@/app/santri/actions";
 import { isoToWibInputValue } from "@/lib/format";
 import type { IzinRow } from "@/lib/types";
@@ -24,28 +24,14 @@ export default function RevisiIzinForm({ izin }: RevisiIzinFormProps) {
 
   const [tanggalKeluar, setTanggalKeluar] = useState(isoToWibInputValue(izin.tanggal_keluar));
   const [perkiraanKembali, setPerkiraanKembali] = useState(isoToWibInputValue(izin.perkiraan_kembali));
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [maxH2, setMaxH2] = useState<string>("");
+  const maxH2 = getMaxH2LocalString();
 
-  useEffect(() => {
-    setMaxH2(getMaxH2LocalString());
-  }, []);
-
-  useEffect(() => {
-    if (tanggalKeluar && maxH2 && tanggalKeluar > maxH2) {
-      setValidationError("Pengajuan izin paling cepat dapat diajukan H-2 sebelum waktu keluar.");
-      return;
-    }
-    if (tanggalKeluar && perkiraanKembali) {
-      if (new Date(perkiraanKembali) <= new Date(tanggalKeluar)) {
-        setValidationError("Perkiraan waktu kembali harus lebih lambat dari waktu keluar.");
-      } else {
-        setValidationError(null);
-      }
-    } else {
-      setValidationError(null);
-    }
-  }, [tanggalKeluar, perkiraanKembali, maxH2]);
+  let validationError: string | null = null;
+  if (tanggalKeluar && maxH2 && tanggalKeluar > maxH2) {
+    validationError = "Pengajuan izin paling cepat dapat diajukan H-2 sebelum waktu keluar.";
+  } else if (tanggalKeluar && perkiraanKembali && new Date(perkiraanKembali) <= new Date(tanggalKeluar)) {
+    validationError = "Perkiraan waktu kembali harus lebih lambat dari waktu keluar.";
+  }
 
   if (!isOpen) {
     return (
