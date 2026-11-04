@@ -53,7 +53,7 @@ export async function BerandaSantri({ userId }: { userId: number }) {
 
           {riwayat.length === 0 ? (
             <div className="rounded-xl border border-line border-dashed bg-white/20 p-10 text-center">
-              <p className="text-sm font-medium text-ink-soft">Anda belum memiliki riwayat pengajuan izin.</p>
+              <p className="text-sm font-medium text-ink-soft">Abang/Kakak belum memiliki riwayat pengajuan izin.</p>
             </div>
           ) : (
             <ul className="space-y-6">

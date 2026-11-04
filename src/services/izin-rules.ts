@@ -129,7 +129,7 @@ export async function checkBannedSunday(
       const outDateStr = `${outYear}-${String(outMonth).padStart(2, '0')}-${String(outDayDate).padStart(2, '0')}`;
       if (bannedSundays.includes(outDateStr)) {
         return {
-          error: "Pengajuan ditolak: Anda tidak dapat mengajukan izin untuk hari Minggu ini karena akumulasi keterlambatan Anda mencapai kelipatan 3 kali pada minggu tersebut.",
+          error: "Pengajuan ditolak: Abang/Kakak tidak dapat mengajukan izin untuk hari Minggu ini karena akumulasi keterlambatan Abang/Kakak mencapai kelipatan 3 kali pada minggu tersebut.",
         };
       }
     }
@@ -175,7 +175,7 @@ export async function checkWeekendAlphaLimit(
           const persenPelanggaran = (gelara.jumlahAMingguan / gelara.totalTercatatMingguan) * 100;
           if (persenPelanggaran > 10) {
             return {
-              error: `Pengajuan ditolak: Anda tidak dapat mengajukan izin untuk hari Sabtu/Minggu karena tingkat pelanggaran (Alfa) Anda minggu ini mencapai ${persenPelanggaran.toFixed(1)}% (Maksimal 10%).`,
+              error: `Pengajuan ditolak: Abang/Kakak tidak dapat mengajukan izin untuk hari Sabtu/Minggu karena tingkat pelanggaran (Alfa) Abang/Kakak minggu ini mencapai ${persenPelanggaran.toFixed(1)}% (Maksimal 10%).`,
             };
           }
         }

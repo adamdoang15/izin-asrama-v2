@@ -88,7 +88,7 @@ export default function KelasStatistikTable({
       {hasTanpaKelas && (
         <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-3">
           <span>
-            Beberapa santri terdata di baris <strong>Tanpa Kelas</strong> karena kolom kelas di akun mereka belum diatur.
+            Beberapa gelara terdata di baris <strong>Tanpa Kelas</strong> karena kolom kelas di akun mereka belum diatur.
           </span>
           <span className="shrink-0 text-[11px] font-medium text-amber-700/80 dark:text-amber-400">
             Dapat diperbarui di menu Kelola Akun
@@ -98,7 +98,7 @@ export default function KelasStatistikTable({
 
       {activeStats.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-line/80 bg-paper-raised/30 dark:bg-ink/5 p-10 text-center text-sm font-medium text-ink-soft">
-          Belum ada data aktivitas atau santri untuk periode ini.
+          Belum ada data aktivitas atau gelara untuk periode ini.
         </div>
       ) : (
         <>
@@ -109,7 +109,7 @@ export default function KelasStatistikTable({
                 <tr>
                   <th scope="col" className="px-4 py-3.5 w-12 text-center">No</th>
                   <th scope="col" className="px-4 py-3.5 min-w-[140px]">Kelas</th>
-                  <th scope="col" className="px-4 py-3.5 text-center">Santri</th>
+                  <th scope="col" className="px-4 py-3.5 text-center">Gelara</th>
                   <th scope="col" className="px-4 py-3.5 text-center border-l border-line/40">
                     Progress Sholat
                   </th>
@@ -219,7 +219,7 @@ export default function KelasStatistikTable({
                         {isTanpaKelas ? "Tanpa Kelas" : `Kelas ${item.kelas}`}
                       </span>
                       <span className="text-xs px-2 py-0.5 rounded-full bg-paper border border-line text-ink-soft font-medium">
-                        {item.jumlahSantri} santri
+                        {item.jumlahSantri} gelara
                       </span>
                     </div>
                   </div>

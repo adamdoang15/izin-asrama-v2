@@ -41,7 +41,7 @@ export default function ReturnIzinButton({ id }: { id: number }) {
     bestPositionRef.current = null;
 
     if (typeof window === "undefined" || !navigator.geolocation) {
-      setGeoError("Perangkat atau browser Anda tidak mendukung fitur lokasi GPS.");
+      setGeoError("Perangkat atau browser Abang/Kakak tidak mendukung fitur lokasi GPS.");
       return;
     }
 
@@ -72,7 +72,7 @@ export default function ReturnIzinButton({ id }: { id: number }) {
         setGeoLoading(false);
         setGeoStatus(null);
         setGeoError(
-          "Waktu pencarian sinyal GPS habis (timeout). Pastikan GPS aktif dan Anda berada di area terbuka atau dekat jendela, lalu coba lagi."
+          "Waktu pencarian sinyal GPS habis (timeout). Pastikan GPS aktif dan Abang/Kakak berada di area terbuka atau dekat jendela, lalu coba lagi."
         );
       }
     }, 25000);
@@ -98,7 +98,7 @@ export default function ReturnIzinButton({ id }: { id: number }) {
             setGeoLoading(false);
             setGeoStatus(null);
             setGeoError(
-              "Izin lokasi ditolak. Harap aktifkan akses lokasi (GPS) pada browser/perangkat Anda untuk mencatat kepulangan."
+              "Izin lokasi ditolak. Harap aktifkan akses lokasi (GPS) pada browser/perangkat Abang/Kakak untuk mencatat kepulangan."
             );
           }
         },

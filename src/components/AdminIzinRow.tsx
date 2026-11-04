@@ -204,7 +204,7 @@ export default function AdminIzinRow({ izin, onActionSuccess }: AdminIzinRowProp
       {izin.status === "PERLU_REVISI" && (
         <div className="mt-3.5 pt-3.5 border-t border-line text-sm text-ink-soft">
           Menunggu gelara merevisi pengajuan ini.
-          {izin.catatan_admin && <p className="mt-1 font-medium text-clay">Catatan Anda: {izin.catatan_admin}</p>}
+          {izin.catatan_admin && <p className="mt-1 font-medium text-clay">Catatan Petugas: {izin.catatan_admin}</p>}
         </div>
       )}
 

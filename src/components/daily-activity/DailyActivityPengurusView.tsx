@@ -275,7 +275,7 @@ export default function DailyActivityPengurusView({
         headerKelasRow.values = [
           "No.",
           "Kelas",
-          "Jumlah Santri",
+          "Jumlah Gelara",
           "Progress Sholat",
           "Alpha Sholat",
           "Sakit Sholat",

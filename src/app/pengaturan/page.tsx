@@ -25,7 +25,7 @@ export default async function PengaturanPage() {
           Pengaturan.
         </h1>
         <p className="mt-4 text-lg font-medium leading-relaxed text-ink-soft md:text-xl">
-          Kelola preferensi akun, tampilan antarmuka, dan keamanan profil Anda.
+          Kelola preferensi akun, tampilan antarmuka, dan keamanan profil Abang/Kakak.
         </p>
       </div>
 
@@ -54,7 +54,7 @@ export default async function PengaturanPage() {
               <h2 className="text-sm font-bold uppercase tracking-widest text-teal mb-1">Personalisasi</h2>
               <p className="text-2xl font-bold tracking-tight text-ink">Tampilan Tema</p>
               <p className="text-sm font-medium text-ink-soft mt-2">
-                Sesuaikan skema warna antarmuka dengan preferensi kenyamanan mata Anda.
+                Sesuaikan skema warna antarmuka dengan preferensi kenyamanan mata Abang/Kakak.
               </p>
             </div>
             <div className="max-w-xs">
@@ -67,7 +67,7 @@ export default async function PengaturanPage() {
               <h2 className="text-sm font-bold uppercase tracking-widest text-clay mb-1">Keamanan</h2>
               <p className="text-2xl font-bold tracking-tight text-ink">Ganti Kata Sandi</p>
               <p className="text-sm font-medium text-ink-soft mt-2">
-                Amankan akun Anda secara berkala. Pastikan menggunakan kombinasi kata sandi yang kuat.
+                Amankan akun Abang/Kakak secara berkala. Pastikan menggunakan kombinasi kata sandi yang kuat.
               </p>
             </div>
             <ChangePasswordForm />

@@ -69,7 +69,7 @@ export async function approveIzin(
   if (current?.user_id) {
     sendNotificationToUser(current.user_id, {
       title: "Izin Disetujui",
-      body: "Pengajuan izin Anda telah disetujui oleh petugas.",
+      body: "Pengajuan izin Abang/Kakak telah disetujui oleh petugas.",
       url: "/beranda",
     }).catch((err) => console.error("Gagal mengirim notifikasi persetujuan:", err));
   }
@@ -116,7 +116,7 @@ export async function rejectIzin(
   if (current?.user_id) {
     sendNotificationToUser(current.user_id, {
       title: "Izin Ditolak",
-      body: `Pengajuan izin Anda ditolak. Catatan: ${catatan}`,
+      body: `Pengajuan izin Abang/Kakak ditolak. Catatan: ${catatan}`,
       url: "/beranda",
     }).catch((err) => console.error("Gagal mengirim notifikasi penolakan:", err));
   }
@@ -215,7 +215,7 @@ export async function markIzinReturnedByPengurus(
   const statusText = isTerlambat ? `terlambat ${lateMinutes} menit` : "tepat waktu";
   sendNotificationToUser(izin.user_id, {
     title: isTerlambat ? "Kepulangan Ditandai Terlambat" : "Kepulangan Dikonfirmasi Petugas",
-    body: `Petugas (${adminName}) menandai kepulangan Anda (${statusText}). Alasan: ${alasan}`,
+    body: `Petugas (${adminName}) menandai kepulangan Abang/Kakak (${statusText}). Alasan: ${alasan}`,
     url: "/beranda",
   }).catch((err) => console.error("Gagal mengirim notifikasi kepulangan manual ke santri:", err));
 
@@ -275,7 +275,7 @@ export async function editIzinByPengurus(
 
   sendNotificationToUser(before.user_id, {
     title: "Data Pengajuan Izin Diperbarui Petugas",
-    body: `Petugas memperbarui data pengajuan izin Anda. Alasan: ${catatanPerubahan}`,
+    body: `Petugas memperbarui data pengajuan izin Abang/Kakak. Alasan: ${catatanPerubahan}`,
     url: "/beranda",
   }).catch((err) => console.error("Gagal mengirim notifikasi edit oleh pengurus:", err));
 
@@ -319,7 +319,7 @@ export async function deleteIzinByPengurus(
 
   sendNotificationToUser(before.user_id, {
     title: "Pengajuan Izin Dihapus Petugas",
-    body: `Petugas menghapus pengajuan izin Anda. Alasan: ${alasanHapus}`,
+    body: `Petugas menghapus pengajuan izin Abang/Kakak. Alasan: ${alasanHapus}`,
     url: "/beranda",
   }).catch((err) => console.error("Gagal mengirim notifikasi hapus oleh pengurus:", err));
 

@@ -28,7 +28,7 @@ export async function changePasswordAction(
 ): Promise<ChangePasswordActionState> {
   const session = await auth();
   if (!session?.user?.id) {
-    return { error: "Anda belum login." };
+    return { error: "Abang/Kakak belum login." };
   }
 
   const userId = Number(session.user.id);
