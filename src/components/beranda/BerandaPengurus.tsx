@@ -123,7 +123,7 @@ export async function BerandaPengurus({
               </div>
               <p className="text-base font-bold text-ink tracking-tight">Aman & Terkendali</p>
               <p className="text-xs font-medium text-ink-soft mt-2 max-w-[200px] leading-relaxed">
-                Tidak ada pengajuan atau santri di luar asrama saat ini.
+                Tidak ada pengajuan atau gelara di luar asrama saat ini.
               </p>
             </div>
           ) : (

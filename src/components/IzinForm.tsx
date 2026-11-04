@@ -102,10 +102,10 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
     if (hasActiveIzin) {
       const msg =
         activeIzinStatus === "PERLU_REVISI"
-          ? "Pengajuan izin Anda sebelumnya memerlukan perbaikan. Silakan periksa catatan petugas dan kirim revisi pada riwayat pengajuan terlebih dahulu."
+          ? "Pengajuan izin Abang/Kakak sebelumnya memerlukan perbaikan. Silakan periksa catatan petugas dan kirim revisi pada riwayat pengajuan terlebih dahulu."
           : activeIzinStatus === "MENUNGGU"
-          ? "Pengajuan izin Anda sebelumnya masih menunggu persetujuan dari petugas."
-          : "Anda masih memiliki izin aktif yang sedang berjalan. Selesaikan izin tersebut terlebih dahulu sebelum mengajukan yang baru.";
+          ? "Pengajuan izin Abang/Kakak sebelumnya masih menunggu persetujuan dari petugas."
+          : "Abang/Kakak masih memiliki izin aktif yang sedang berjalan. Selesaikan izin tersebut terlebih dahulu sebelum mengajukan yang baru.";
       setSubmitError(msg);
       return;
     }
@@ -116,7 +116,7 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
     }
 
     if (typeof window === "undefined" || !navigator.geolocation) {
-      setGeoError("Perangkat Anda tidak mendukung fitur lokasi GPS.");
+      setGeoError("Perangkat Abang/Kakak tidak mendukung fitur lokasi GPS.");
       return;
     }
 
@@ -157,12 +157,12 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
           <span>
-            Akun Anda Sedang Diblacklist
+            Akun Abang/Kakak Sedang Diblacklist
             {blacklistUntil && ` sampai ${formatTanggal(blacklistUntil)}`}
           </span>
         </div>
         <p className="text-sm">
-          Anda tidak dapat mengajukan izin keluar saat ini.
+          Abang/Kakak tidak dapat mengajukan izin keluar saat ini.
           {blacklistReason && (
             <span className="block mt-1">
               <span className="font-semibold">Alasan:</span> {blacklistReason}

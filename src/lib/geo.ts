@@ -98,7 +98,7 @@ export async function verifyReturnLocation(
 
   // Validasi batas radius asrama
   if (distance > asrama.radiusMeters) {
-    const error = `Gagal mencatat kepulangan. Anda berada di luar radius asrama (jarak terdeteksi: ${distance} meter, batas radius: ${asrama.radiusMeters} meter). Pastikan Anda sudah berada di area asrama.`;
+    const error = `Gagal mencatat kepulangan. Abang/Kakak berada di luar radius asrama (jarak terdeteksi: ${distance} meter, batas radius: ${asrama.radiusMeters} meter). Pastikan Abang/Kakak sudah berada di area asrama.`;
     await logGagalValidasiLokasi(izinId, userId, "Di luar radius asrama", locationInfo);
     return { success: false, error, locationInfo };
   }

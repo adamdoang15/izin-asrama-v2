@@ -103,7 +103,7 @@ export async function toggleBlacklistAction(_prev: AccountActionState, formData:
   const session = adminCheck.session;
   const id = Number(formData.get("id"));
   if (!id) return { error: "Akun tidak ditemukan." };
-  if (String(id) === session.user.id) return { error: "Anda tidak dapat mem-blacklist akun sendiri." };
+  if (String(id) === session.user.id) return { error: "Abang/Kakak tidak dapat mem-blacklist akun sendiri." };
 
   const isBlacklisted = formData.get("is_blacklisted") === "true";
 

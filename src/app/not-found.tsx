@@ -11,7 +11,7 @@ export default function NotFound() {
         </div>
         <h1 className="text-lg font-bold text-ink">Halaman Tidak Ditemukan</h1>
         <p className="text-sm text-ink-soft">
-          Halaman yang Anda cari tidak ada atau telah dipindahkan.
+          Halaman yang Abang/Kakak cari tidak ada atau telah dipindahkan.
         </p>
         <Link
           href="/"

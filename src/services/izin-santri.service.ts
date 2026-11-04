@@ -42,16 +42,16 @@ export async function createIzin(
   if (unresolved.hasUnresolved) {
     if (unresolved.status === "PERLU_REVISI") {
       return {
-        error: "Pengajuan izin Anda sebelumnya memerlukan perbaikan. Silakan periksa catatan petugas dan kirim revisi pada riwayat pengajuan terlebih dahulu.",
+        error: "Pengajuan izin Abang/Kakak sebelumnya memerlukan perbaikan. Silakan periksa catatan petugas dan kirim revisi pada riwayat pengajuan terlebih dahulu.",
       };
     }
     if (unresolved.status === "MENUNGGU") {
       return {
-        error: "Pengajuan izin Anda sebelumnya masih menunggu persetujuan dari petugas.",
+        error: "Pengajuan izin Abang/Kakak sebelumnya masih menunggu persetujuan dari petugas.",
       };
     }
     return {
-      error: "Anda masih memiliki izin aktif yang sedang berjalan. Selesaikan izin tersebut terlebih dahulu sebelum mengajukan yang baru.",
+      error: "Abang/Kakak masih memiliki izin aktif yang sedang berjalan. Selesaikan izin tersebut terlebih dahulu sebelum mengajukan yang baru.",
     };
   }
 
@@ -81,7 +81,7 @@ export async function createIzin(
   if (isCurrentlyBlacklisted) {
     const reasonText = user?.blacklist_reason ? ` (Alasan: ${user.blacklist_reason})` : "";
     const untilText = user?.blacklist_until ? ` sampai ${formatTanggal(user.blacklist_until)}` : "";
-    return { error: `Anda sedang diblacklist${untilText} dan tidak dapat mengajukan izin keluar${reasonText}.` };
+    return { error: `Abang/Kakak sedang diblacklist${untilText} dan tidak dapat mengajukan izin keluar${reasonText}.` };
   }
 
   const bannedSundayCheck = await checkBannedSunday(userId, tanggal_keluar);
@@ -173,13 +173,13 @@ export async function submitIzinRevision(
     .maybeSingle();
 
   if (beforeError || !before) return { error: "Pengajuan tidak ditemukan." };
-  if (before.user_id !== userId) return { error: "Anda tidak memiliki akses ke pengajuan ini." };
-  if (before.status !== "PERLU_REVISI") return { error: "Pengajuan ini tidak sedang menunggu revisi Anda." };
+  if (before.user_id !== userId) return { error: "Abang/Kakak tidak memiliki akses ke pengajuan ini." };
+  if (before.status !== "PERLU_REVISI") return { error: "Pengajuan ini tidak sedang menunggu revisi Abang/Kakak." };
 
   const conflict = await checkActiveIzinConflict(userId, input.tanggal_keluar, input.perkiraan_kembali, id);
   if (conflict.error) return { error: conflict.error };
   if (conflict.hasConflict) {
-    return { error: "Jadwal baru ini bentrok dengan pengajuan/izin aktif Anda yang lain." };
+    return { error: "Jadwal baru ini bentrok dengan pengajuan/izin aktif Abang/Kakak yang lain." };
   }
 
   // Validasi status blacklist
@@ -201,7 +201,7 @@ export async function submitIzinRevision(
   if (isCurrentlyBlacklisted) {
     const reasonText = user?.blacklist_reason ? ` (Alasan: ${user.blacklist_reason})` : "";
     const untilText = user?.blacklist_until ? ` sampai ${formatTanggal(user.blacklist_until)}` : "";
-    return { error: `Anda sedang diblacklist${untilText} dan tidak dapat mengajukan atau merevisi izin${reasonText}.` };
+    return { error: `Abang/Kakak sedang diblacklist${untilText} dan tidak dapat mengajukan atau merevisi izin${reasonText}.` };
   }
 
   const advanceCheck = checkAdvanceNoticeLimit(input.tanggal_keluar);

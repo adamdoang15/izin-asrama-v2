@@ -40,7 +40,7 @@ export default function ChangePasswordForm() {
           required
           autoComplete="current-password"
           className="w-full rounded-md border border-line bg-paper-raised px-3.5 py-2 text-sm text-ink placeholder:text-ink-soft focus:border-teal focus:outline-none"
-          placeholder="Masukkan kata sandi lama Anda"
+          placeholder="Masukkan kata sandi lama Abang/Kakak"
         />
       </div>
 
