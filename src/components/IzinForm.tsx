@@ -70,12 +70,29 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
 
   const [tanggalKeluar, setTanggalKeluar] = useState("");
   const [perkiraanKembali, setPerkiraanKembali] = useState("");
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [minNow, setMinNow] = useState<string>("");
-  const [maxH2, setMaxH2] = useState<string>("");
   const [geoError, setGeoError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
+
+  const minNow = getNowLocalString();
+  const maxH2 = getMaxH2LocalString();
+
+  let validationError: string | null = null;
+  if (tanggalKeluar && maxH2 && tanggalKeluar > maxH2) {
+    validationError = "Pengajuan izin paling cepat dapat diajukan H-2 sebelum waktu keluar.";
+  } else if (tanggalKeluar && perkiraanKembali && new Date(perkiraanKembali) <= new Date(tanggalKeluar)) {
+    validationError = "Perkiraan waktu kembali harus lebih lambat dari waktu keluar.";
+  }
+
+  const [prevSuccess, setPrevSuccess] = useState(state.success);
+  if (state.success !== prevSuccess) {
+    setPrevSuccess(state.success);
+    if (state.success) {
+      setTanggalKeluar("");
+      setPerkiraanKembali("");
+      setGeoError(null);
+    }
+  }
 
   const handleAjukan = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -126,33 +143,8 @@ export default function IzinForm({ isBlacklisted, blacklistReason, blacklistUnti
   };
 
   useEffect(() => {
-    setMinNow(getNowLocalString());
-    setMaxH2(getMaxH2LocalString());
-  }, []);
-
-  useEffect(() => {
-    if (tanggalKeluar && maxH2 && tanggalKeluar > maxH2) {
-      setValidationError("Pengajuan izin paling cepat dapat diajukan H-2 sebelum waktu keluar.");
-      return;
-    }
-    if (tanggalKeluar && perkiraanKembali) {
-      if (new Date(perkiraanKembali) <= new Date(tanggalKeluar)) {
-        setValidationError("Perkiraan waktu kembali harus lebih lambat dari waktu keluar.");
-      } else {
-        setValidationError(null);
-      }
-    } else {
-      setValidationError(null);
-    }
-  }, [tanggalKeluar, perkiraanKembali, maxH2]);
-
-  useEffect(() => {
     if (state.success) {
       formRef.current?.reset();
-      setTanggalKeluar("");
-      setPerkiraanKembali("");
-      setValidationError(null);
-      setGeoError(null);
     }
   }, [state.success]);
 

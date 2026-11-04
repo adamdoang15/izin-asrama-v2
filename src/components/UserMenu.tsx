@@ -14,7 +14,6 @@ export default function UserMenu({
   berandaHref,
   dailyActivityHref,
   kelolaAkunHref,
-  showEkspor,
   onSignOut,
 }: {
   name: string;
@@ -27,7 +26,6 @@ export default function UserMenu({
   onSignOut: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
-  const [eksporOpen, setEksporOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

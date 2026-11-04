@@ -231,33 +231,45 @@ function parseCsvRows(csvText: string, activityName: string, year = 2026, month 
     }
   }
 
+  const dataRows: { gelaraName: string; cells: string[] }[] = [];
+  const activeCols = new Set<number>();
+
   for (let r = startDataRow; r < lines.length; r++) {
     const rowCells = parseCsvLine(lines[r]);
     const rawName = rowCells[nameColIdx]?.trim();
+    const upperName = rawName?.toUpperCase();
     if (
       !rawName ||
-      rawName.toUpperCase() === "TOTAL" ||
-      rawName.toUpperCase() === "REKAP" ||
-      rawName.toUpperCase() === "NAMA" ||
-      rawName.toUpperCase() === "NO"
+      ["TOTAL", "REKAP", "NAMA", "NO", "CATATAN", "KETERANGAN", "NOTE", "NOTES", "JUMLAH"].includes(upperName)
     ) {
       continue;
     }
 
     const gelaraName = normalizeGelaraName(rawName);
+    dataRows.push({ gelaraName, cells: rowCells });
 
-    for (const { colIdx, dateIso } of dateColMap) {
-      if (colIdx < rowCells.length) {
-        const rawStatus = rowCells[colIdx]?.trim().toUpperCase();
-        if (rawStatus && ["H", "S", "T", "I", "A"].includes(rawStatus)) {
-          records.push({
-            tanggal: dateIso,
-            namaGelara: gelaraName,
-            aktivitas: activityName,
-            status: rawStatus as ActivityStatus,
-          });
-        }
+    for (const { colIdx } of dateColMap) {
+      const rawStatus = rowCells[colIdx]?.trim().toUpperCase();
+      if (rawStatus && ["H", "S", "T", "I", "A"].includes(rawStatus)) {
+        activeCols.add(colIdx);
       }
+    }
+  }
+
+  for (const { gelaraName, cells } of dataRows) {
+    for (const { colIdx, dateIso } of dateColMap) {
+      if (!activeCols.has(colIdx)) continue;
+      const rawStatus = cells[colIdx]?.trim().toUpperCase();
+      const status: ActivityStatus = (rawStatus && ["H", "S", "T", "I", "A"].includes(rawStatus))
+        ? (rawStatus as ActivityStatus)
+        : "H";
+
+      records.push({
+        tanggal: dateIso,
+        namaGelara: gelaraName,
+        aktivitas: activityName,
+        status,
+      });
     }
   }
 
@@ -386,22 +398,39 @@ export async function getRawDailyActivityRecords(targetMonthId?: string): Promis
           }
         }
 
+        const activeCols = new Set<number>();
+        const validRows: { gelaraName: string; row: string[] }[] = [];
+
         for (let r = 1; r < rows.length; r++) {
           const row = rows[r];
           const rawName = row[nameIdx];
-          if (!rawName) continue;
+          const upperName = rawName?.trim().toUpperCase();
+          if (!rawName || ["TOTAL", "REKAP", "NAMA", "NO", "CATATAN", "KETERANGAN", "NOTE", "NOTES", "JUMLAH"].includes(upperName)) continue;
           const gelaraName = normalizeGelaraName(rawName);
+          validRows.push({ gelaraName, row });
 
-          for (const { colIdx, dateIso } of dateCols) {
+          for (const { colIdx } of dateCols) {
             const rawStatus = row[colIdx]?.trim().toUpperCase();
             if (rawStatus && ["H", "S", "T", "I", "A"].includes(rawStatus)) {
-              sheetRecords.push({
-                tanggal: dateIso,
-                namaGelara: gelaraName,
-                aktivitas: sheetName,
-                status: rawStatus as ActivityStatus,
-              });
+              activeCols.add(colIdx);
             }
+          }
+        }
+
+        for (const { gelaraName, row } of validRows) {
+          for (const { colIdx, dateIso } of dateCols) {
+            if (!activeCols.has(colIdx)) continue;
+            const rawStatus = row[colIdx]?.trim().toUpperCase();
+            const status: ActivityStatus = (rawStatus && ["H", "S", "T", "I", "A"].includes(rawStatus))
+              ? (rawStatus as ActivityStatus)
+              : "H";
+
+            sheetRecords.push({
+              tanggal: dateIso,
+              namaGelara: gelaraName,
+              aktivitas: sheetName,
+              status,
+            });
           }
         }
         return sheetRecords;

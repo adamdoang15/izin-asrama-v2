@@ -2,7 +2,6 @@
 
 import { z } from "zod";
 import bcrypt from "bcryptjs";
-import { revalidatePath } from "next/cache";
 import { auth, signOut } from "@/lib/auth";
 import { actionRatelimit } from "@/lib/ratelimit";
 import { getUserById, updateUser } from "@/services/user.service";

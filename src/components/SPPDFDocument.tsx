@@ -157,7 +157,6 @@ interface SPPDFDocumentProps {
 
 export default function SPPDFDocument({
   monthLabel,
-  year,
   gelara,
   absences,
   nomorSurat,
@@ -226,7 +225,7 @@ export default function SPPDFDocument({
           <Text>Di Tempat</Text>
         </View>
 
-        <Text style={styles.paragraph}>Assalamu'alaikum warahmatullahi wabarakatuh,</Text>
+        <Text style={styles.paragraph}>{"Assalamu'alaikum warahmatullahi wabarakatuh,"}</Text>
 
         <Text style={styles.paragraph}>Dengan hormat,</Text>
         <Text style={styles.paragraph}>
@@ -252,7 +251,7 @@ export default function SPPDFDocument({
           kami ucapkan terima kasih.
         </Text>
 
-        <Text style={styles.paragraph}>Wassalamu'alaikum warahmatullahi wabarakatuh.</Text>
+        <Text style={styles.paragraph}>{"Wassalamu'alaikum warahmatullahi wabarakatuh."}</Text>
 
         <View wrap={false} style={styles.signatureContainer}>
           <View style={styles.signatureBlock}>
