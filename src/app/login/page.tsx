@@ -24,6 +24,7 @@ export default function LoginPage() {
             src="/asrama-hero.jpg"
             alt="Gedung Asrama"
             fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px"
             priority
             className="object-cover object-center scale-105"
           />

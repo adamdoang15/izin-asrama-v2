@@ -1,5 +1,6 @@
 
 import Link from "next/link";
+import Image from "next/image";
 import { auth, signOut } from "@/lib/auth";
 import UserMenu from "./UserMenu";
 
@@ -26,9 +27,11 @@ export default async function TopNav() {
           href="/beranda"
           className="flex items-center gap-2 hover:opacity-80 transition-opacity"
         >
-          <img
+          <Image
             src="/logo.png"
             alt="Logo Izin Asrama"
+            width={32}
+            height={32}
             className="h-8 w-8 object-contain"
           />
           <p className="text-[15px] font-semibold tracking-tight">
@@ -41,6 +44,7 @@ export default async function TopNav() {
           subtitle={subtitle}
           berandaHref="/beranda"
           dailyActivityHref="/daily-activity"
+          trackRecordHref={isPengurus ? "/track-record" : undefined}
           kelolaAkunHref={isPengurus ? "/kelola-akun" : undefined}
           pengaturanHref={!isPengurus ? "/pengaturan" : undefined}
           showEkspor={isPengurus}

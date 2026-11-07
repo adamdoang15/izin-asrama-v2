@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { auth, signOut } from "@/lib/auth";
 import ThemeToggle from "./ThemeToggle";
 
@@ -14,9 +15,11 @@ export default async function PublicNav({ hideLoginButton = false }: { hideLogin
           href="/"
           className="flex items-center gap-2 hover:opacity-80 transition-opacity"
         >
-          <img
+          <Image
             src="/logo.png"
             alt="Logo Izin Asrama"
+            width={32}
+            height={32}
             className="h-8 w-8 object-contain"
           />
 

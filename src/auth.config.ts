@@ -28,6 +28,7 @@ export const authConfig: NextAuthConfig = {
       const isBerandaRoute = nextUrl.pathname.startsWith("/beranda");
       const isPengaturanRoute = nextUrl.pathname.startsWith("/pengaturan");
       const isDailyActivityRoute = nextUrl.pathname.startsWith("/daily-activity");
+      const isTrackRecordRoute = nextUrl.pathname.startsWith("/track-record");
 
       // Jika pengguna sudah login, membuka halaman awal (/)
       // akan langsung dialihkan ke dashboard sesuai role
@@ -38,7 +39,7 @@ export const authConfig: NextAuthConfig = {
         return Response.redirect(new URL("/beranda", nextUrl));
       }
 
-      if (isKelolaAkunRoute) {
+      if (isKelolaAkunRoute || isTrackRecordRoute) {
         if (!isLoggedIn) return false;
         if (role !== "PENGURUS") {
           return Response.redirect(new URL("/beranda", nextUrl));

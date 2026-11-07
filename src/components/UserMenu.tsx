@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BellIcon, CalendarActivityIcon, ChevronDownIcon, DashboardIcon, UsersIcon } from "./icons";
+import { BellIcon, CalendarActivityIcon, ChevronDownIcon, DashboardIcon, ShieldIcon, UsersIcon } from "./icons";
 import ThemeToggle from "./ThemeToggle";
 
 // Fungsi Export telah dipindahkan ke dashboard pengurus
@@ -13,6 +13,7 @@ export default function UserMenu({
   pengaturanHref,
   berandaHref,
   dailyActivityHref,
+  trackRecordHref,
   kelolaAkunHref,
   onSignOut,
 }: {
@@ -21,6 +22,7 @@ export default function UserMenu({
   pengaturanHref?: string;
   berandaHref?: string;
   dailyActivityHref?: string;
+  trackRecordHref?: string;
   kelolaAkunHref?: string;
   showEkspor?: boolean;
   onSignOut: () => Promise<void>;
@@ -103,6 +105,18 @@ export default function UserMenu({
               >
                 <CalendarActivityIcon className="h-4 w-4 shrink-0" />
                 Daily Activity
+              </Link>
+            )}
+
+            {/* Track Record */}
+            {trackRecordHref && (
+              <Link
+                href={trackRecordHref}
+                className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-ink-soft hover:bg-paper hover:text-ink border-b border-line"
+                onClick={closeAll}
+              >
+                <ShieldIcon className="h-4 w-4 shrink-0" />
+                Track Record
               </Link>
             )}
 
