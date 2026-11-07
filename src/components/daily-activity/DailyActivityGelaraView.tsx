@@ -65,7 +65,7 @@ export default function DailyActivityGelaraView({
     return myAbsentActivities.filter((a) =>
       a.tanggal.startsWith(initialData.selectedMonthId)
     );
-  }, [myAbsentActivities, periodTab, currentWeek, initialData.selectedMonthId]);
+  }, [myAbsentActivities, periodTab, currentWeek, initialData.selectedMonthId, mySummary]);
 
   
 

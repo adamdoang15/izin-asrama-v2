@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { useTheme } from "./ThemeProvider";
 import { MonitorIcon, MoonIcon, SunIcon } from "./icons";
 import type { Theme } from "@/lib/theme";
@@ -9,6 +10,15 @@ const OPTIONS: { value: Theme; label: string }[] = [
   { value: "dark", label: "Gelap" },
   { value: "system", label: "Sistem" },
 ];
+
+const emptySubscribe = () => () => {};
+function useMounted() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+}
 
 function iconFor(theme: Theme, className: string) {
   if (theme === "light") return <SunIcon className={className} />;
@@ -22,6 +32,25 @@ export default function ThemeToggle({
   variant?: "icon" | "segmented";
 }) {
   const { theme, setTheme } = useTheme();
+  const mounted = useMounted();
+
+  if (!mounted) {
+    if (variant === "segmented") {
+      return (
+        <div className="inline-flex w-fit rounded-xl border border-line bg-paper p-1 opacity-0 pointer-events-none" />
+      );
+    }
+    return (
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden="true"
+        className="grid h-9 w-9 place-items-center rounded-full text-ink-soft opacity-0 pointer-events-none"
+      >
+        <span className="h-[18px] w-[18px]" />
+      </button>
+    );
+  }
 
   if (variant === "segmented") {
     return (
@@ -54,6 +83,7 @@ export default function ThemeToggle({
   return (
     <button
       type="button"
+      suppressHydrationWarning
       onClick={cycle}
       aria-label={`Tema saat ini: ${OPTIONS.find((o) => o.value === theme)?.label}. Klik untuk ganti.`}
       title={`Tema: ${OPTIONS.find((o) => o.value === theme)?.label}`}

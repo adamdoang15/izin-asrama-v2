@@ -108,6 +108,7 @@ export default function DailyActivitySummary({
   }, [summaries, search, sortKey, sortDir]);
 
   const parentRef = useRef<HTMLDivElement>(null);
+  // eslint-disable-next-line react-hooks/incompatible-library
   const rowVirtualizer = useVirtualizer({
     count: filteredSummaries.length,
     getScrollElement: () => parentRef.current,

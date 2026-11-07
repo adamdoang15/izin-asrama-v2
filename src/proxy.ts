@@ -14,5 +14,6 @@ export const config = {
     "/kelola-akun/:path*",
     "/pengaturan/:path*",
     "/daily-activity/:path*",
+    "/track-record/:path*",
   ],
 };
