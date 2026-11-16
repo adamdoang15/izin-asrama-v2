@@ -256,6 +256,70 @@ export async function getDailyActivityData(params?: {
     a.localeCompare(b, "id")
   );
 
+  let santriUsers: {
+    name: string;
+    kelas: string | null;
+    is_active: boolean;
+    updated_at: string;
+  }[] = [];
+
+  try {
+    const { data: usersData } = await supabase
+      .from("users")
+      .select("name, kelas, is_active, updated_at")
+      .eq("role", "SANTRI");
+    if (usersData) santriUsers = usersData;
+  } catch (err) {
+    console.warn("Gagal mengambil data user santri untuk statistik kelas:", err);
+  }
+
+  const userKeyToKelasMap = new Map<string, string>();
+  const userKeyToStatusMap = new Map<string, { isActive: boolean; deactiveDate: string }>();
+
+  for (const u of santriUsers) {
+    const key1 = u.name.toLowerCase().replace(/\s+/g, "");
+    const key2 = normalizeGelaraName(u.name).toLowerCase().replace(/\s+/g, "");
+    const deactiveDate = u.updated_at ? u.updated_at.slice(0, 10) : todayIso;
+
+    if (u.kelas?.trim()) {
+      const k = u.kelas.trim();
+      userKeyToKelasMap.set(key1, k);
+      userKeyToKelasMap.set(key2, k);
+    }
+
+    userKeyToStatusMap.set(key1, { isActive: u.is_active, deactiveDate });
+    userKeyToStatusMap.set(key2, { isActive: u.is_active, deactiveDate });
+  }
+
+  const resolveKelas = (rawName: string): string => {
+    const key = rawName.toLowerCase().replace(/\s+/g, "");
+    if (userKeyToKelasMap.has(key)) return userKeyToKelasMap.get(key)!;
+    for (const [userKey, kelas] of userKeyToKelasMap.entries()) {
+      if (userKey.startsWith(key) || key.startsWith(userKey)) {
+        return kelas;
+      }
+    }
+    return "Tanpa Kelas";
+  };
+
+  const isSantriActiveInWeek = (rawName: string, weekEndDate: string): boolean => {
+    const key = rawName.toLowerCase().replace(/\s+/g, "");
+    let status = userKeyToStatusMap.get(key);
+    if (!status) {
+      for (const [userKey, val] of userKeyToStatusMap.entries()) {
+        if (userKey.startsWith(key) || key.startsWith(userKey)) {
+          status = val;
+          break;
+        }
+      }
+    }
+    if (!status) return true;
+    if (!status.isActive && status.deactiveDate <= weekEndDate) {
+      return false;
+    }
+    return true;
+  };
+
   const gelaraSummaries: GelaraSummary[] = [];
 
   allGelaraNames.forEach((nama, idx) => {
@@ -274,17 +338,21 @@ export async function getDailyActivityData(params?: {
       ? Number((((totalTercatatBulanan - totalTidakHadirBulanan) / totalTercatatBulanan) * 100).toFixed(1))
       : null;
 
-    const weekRecords = gelaraRecords.filter(
-      (r) => r.tanggal >= currentWeek.startDate && r.tanggal <= currentWeek.endDate
-    );
+    const isActiveThisWeek = isSantriActiveInWeek(nama, currentWeek.endDate);
+    const weekRecords = isActiveThisWeek
+      ? gelaraRecords.filter(
+          (r) => r.tanggal >= currentWeek.startDate && r.tanggal <= currentWeek.endDate
+        )
+      : [];
     const totalTercatatMingguan = weekRecords.length;
     const jumlahAMingguan = weekRecords.filter((r) => r.status === "A").length;
     const jumlahSMingguan = weekRecords.filter((r) => r.status === "S").length;
     const jumlahIMingguan = weekRecords.filter((r) => r.status === "I").length;
     const totalTidakHadirMingguan = jumlahAMingguan + jumlahSMingguan + jumlahIMingguan;
-    const progressMingguan = totalTercatatMingguan > 0
-      ? Number((((totalTercatatMingguan - totalTidakHadirMingguan) / totalTercatatMingguan) * 100).toFixed(1))
-      : null;
+    const progressMingguan =
+      isActiveThisWeek && totalTercatatMingguan > 0
+        ? Number((((totalTercatatMingguan - totalTidakHadirMingguan) / totalTercatatMingguan) * 100).toFixed(1))
+        : null;
 
     gelaraSummaries.push({
       no: idx + 1,
@@ -302,7 +370,11 @@ export async function getDailyActivityData(params?: {
     });
   });
 
-  let absentRecordsRaw = records.filter((r) => ["A", "S", "I"].includes(r.status));
+  let absentRecordsRaw = records.filter(
+    (r) =>
+      ["A", "S", "I"].includes(r.status) &&
+      isSantriActiveInWeek(r.namaGelara, currentWeek.endDate)
+  );
 
   if (params?.date) {
     absentRecordsRaw = absentRecordsRaw.filter((r) => r.tanggal === params.date);
@@ -335,38 +407,6 @@ export async function getDailyActivityData(params?: {
   const totalActivitiesCount = records.length;
   const totalAbsentCount = records.filter((r) => r.status === "A").length;
 
-  let santriUsers: { name: string; kelas: string | null }[] = [];
-  try {
-    const { data: usersData } = await supabase
-      .from("users")
-      .select("name, kelas")
-      .eq("role", "SANTRI")
-      .eq("is_active", true);
-    if (usersData) santriUsers = usersData;
-  } catch (err) {
-    console.warn("Gagal mengambil data user santri untuk statistik kelas:", err);
-  }
-
-  const userKeyToKelasMap = new Map<string, string>();
-  for (const u of santriUsers) {
-    if (u.kelas?.trim()) {
-      const k = u.kelas.trim();
-      userKeyToKelasMap.set(u.name.toLowerCase().replace(/\s+/g, ""), k);
-      userKeyToKelasMap.set(normalizeGelaraName(u.name).toLowerCase().replace(/\s+/g, ""), k);
-    }
-  }
-
-  const resolveKelas = (rawName: string): string => {
-    const key = rawName.toLowerCase().replace(/\s+/g, "");
-    if (userKeyToKelasMap.has(key)) return userKeyToKelasMap.get(key)!;
-    for (const [userKey, kelas] of userKeyToKelasMap.entries()) {
-      if (userKey.startsWith(key) || key.startsWith(userKey)) {
-        return kelas;
-      }
-    }
-    return "Tanpa Kelas";
-  };
-
   const kelasToSantriMap = new Map<string, string[]>();
   const allClassesSet = new Set<string>();
 
@@ -386,9 +426,23 @@ export async function getDailyActivityData(params?: {
   const sortedClasses = Array.from(allClassesSet).sort((a, b) =>
     a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })
   );
-  if ((kelasToSantriMap.get("Tanpa Kelas")?.length || 0) > 0) {
-    sortedClasses.push("Tanpa Kelas");
-  }
+
+  const weeklyClasses = sortedClasses.filter((k) => {
+    if (k === "Tanpa Kelas") {
+      const activeInTanpaKelas = (kelasToSantriMap.get("Tanpa Kelas") || []).filter((nama) =>
+        isSantriActiveInWeek(nama, currentWeek.endDate)
+      );
+      return activeInTanpaKelas.length > 0;
+    }
+    return true;
+  });
+
+  const bulananClasses = sortedClasses.filter((k) => {
+    if (k === "Tanpa Kelas") {
+      return (kelasToSantriMap.get("Tanpa Kelas")?.length || 0) > 0;
+    }
+    return true;
+  });
 
   const getRecordKelas = (r: NormalizedActivityRecord): string => {
     return resolveKelas(r.namaGelara);
@@ -396,8 +450,11 @@ export async function getDailyActivityData(params?: {
 
   const isSholat = (act: string) => (SHOLAT_SHEETS as readonly string[]).includes(act.trim().toUpperCase());
 
-  const calcStats = (recs: NormalizedActivityRecord[], k: string): KelasStatistik => {
-    const santriInClass = kelasToSantriMap.get(k) || [];
+  const calcStats = (
+    recs: NormalizedActivityRecord[],
+    k: string,
+    santriInClass: string[]
+  ): KelasStatistik => {
     const sholatRecs = recs.filter((r) => isSholat(r.aktivitas));
     const sholatTotal = sholatRecs.length;
     const sholatAlpha = sholatRecs.filter((r) => r.status === "A").length;
@@ -430,14 +487,30 @@ export async function getDailyActivityData(params?: {
     };
   };
 
-  const weekRecs = records.filter((r) => r.tanggal >= currentWeek.startDate && r.tanggal <= currentWeek.endDate);
+  const weekRecs = records.filter(
+    (r) =>
+      r.tanggal >= currentWeek.startDate &&
+      r.tanggal <= currentWeek.endDate &&
+      isSantriActiveInWeek(r.namaGelara, currentWeek.endDate)
+  );
   const monthRecs = records.filter((r) => r.tanggal.startsWith(monthId));
 
-  const kelasStatistikMingguan: KelasStatistik[] = sortedClasses.map((k) =>
-    calcStats(weekRecs.filter((r) => getRecordKelas(r) === k), k)
-  );
-  const kelasStatistikBulanan: KelasStatistik[] = sortedClasses.map((k) =>
-    calcStats(monthRecs.filter((r) => getRecordKelas(r) === k), k)
+  const kelasStatistikMingguan: KelasStatistik[] = weeklyClasses.map((k) => {
+    const activeSantri = (kelasToSantriMap.get(k) || []).filter((nama) =>
+      isSantriActiveInWeek(nama, currentWeek.endDate)
+    );
+    return calcStats(
+      weekRecs.filter((r) => getRecordKelas(r) === k),
+      k,
+      activeSantri
+    );
+  });
+  const kelasStatistikBulanan: KelasStatistik[] = bulananClasses.map((k) =>
+    calcStats(
+      monthRecs.filter((r) => getRecordKelas(r) === k),
+      k,
+      kelasToSantriMap.get(k) || []
+    )
   );
 
   return {
