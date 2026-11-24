@@ -132,21 +132,15 @@ export async function getRawTrackRecords(forceRefresh = false): Promise<TrackRec
       const namaSedang = row[11]?.trim();
       const pelSedang = row[12]?.trim();
       if (namaSedang && pelSedang && namaSedang.toUpperCase() !== "NAMA") {
-        const normNama = normalizeGelaraName(namaSedang);
-        const tgl = row[9]?.trim() || "";
-        const itemKey = `SEDANG|${normNama}|${tgl}|${pelSedang}`;
-        if (!seenItemKeys.has(itemKey)) {
-          seenItemKeys.add(itemKey);
-          parsedItems.push({
-            id: `s-${i}`,
-            tanggal: tgl,
-            kodeGelara: row[10]?.trim() || "",
-            namaGelara: normNama,
-            pelanggaran: pelSedang,
-            penanganan: row[13]?.trim() || "Konseling",
-            tingkat: "SEDANG",
-          });
-        }
+        parsedItems.push({
+          id: `s-${i}`,
+          tanggal: row[9]?.trim() || "",
+          kodeGelara: row[10]?.trim() || "",
+          namaGelara: normalizeGelaraName(namaSedang),
+          pelanggaran: pelSedang,
+          penanganan: row[13]?.trim() || "Konseling",
+          tingkat: "SEDANG",
+        });
       }
 
       // 2. Berat: Col 15..22
