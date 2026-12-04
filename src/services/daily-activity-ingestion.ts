@@ -507,7 +507,12 @@ export async function getRawDailyActivityRecords(targetMonthId?: string): Promis
     }
   }
 
-  // 4. Default Sample Data Fallback
+  // Jika sumber sheet sudah dikonfigurasi namun datanya masih kosong, kembalikan kosong (jangan fallback ke sample)
+  if (sheetId || sheetUrl) {
+    return { records: [], sourceType: "google-sheet", sheetNames: [] };
+  }
+
+  // 4. Default Sample Data Fallback (hanya jika belum ada konfigurasi sheet sama sekali)
   const sampleRecords = generateSampleData(ACTIVITY_SHEETS);
   const sampleSheets = [...ACTIVITY_SHEETS];
   memoryCacheMap[cacheKey] = { timestamp: now, data: sampleRecords, sourceType: "sample", sheetNames: sampleSheets };
