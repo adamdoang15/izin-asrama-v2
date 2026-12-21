@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { PushNotificationManager } from "@/components/PushNotificationManager";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
@@ -6,9 +6,20 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Izin Asrama",
   description: "Pengajuan dan persetujuan izin keluar lingkungan asrama",
+  manifest: "/manifest.webmanifest",
   icons: {
     icon: "/logo.png",
+    apple: "/icon-192.png",
   },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Izin Asrama",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#2f6f63",
 };
 
 // script anti-flash, dijalankan paling awal sebelum React hydrate

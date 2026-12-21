@@ -18,18 +18,18 @@ function urlBase64ToUint8Array(base64String: string) {
 
 export function PushNotificationManager() {
   useEffect(() => {
-    if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
       return;
     }
 
     const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-    if (!vapidPublicKey) {
-      return;
-    }
 
     async function registerAndSubscribe() {
       try {
         const registration = await navigator.serviceWorker.register("/sw.js");
+        if (!vapidPublicKey || !("PushManager" in window)) {
+          return;
+        }
 
         let permission = Notification.permission;
         if (permission === "default") {
