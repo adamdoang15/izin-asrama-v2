@@ -1,4 +1,4 @@
-const CACHE = "izin-asrama-static-v1";
+const CACHE = "izin-asrama-static-v2";
 
 // Hanya aset statis; halaman, API, dan Server Actions sengaja tidak di-cache agar sesi & data izin tidak stale.
 const STATIC_PATHS = ["/_next/static/", "/logo.png", "/icon-192.png", "/icon-512.png", "/asrama-hero.jpg"];
@@ -37,17 +37,21 @@ self.addEventListener("fetch", function (event) {
   if (!STATIC_PATHS.some(function (path) { return url.pathname.startsWith(path); })) return;
 
   event.respondWith(
-    caches.open(CACHE).then(function (cache) {
-      return cache.match(request).then(function (cached) {
-        if (cached) return cached;
-        return fetch(request).then(function (response) {
-          if (response.ok && response.type === "basic") {
-            cache.put(request, response.clone());
-          }
-          return response;
+    fetch(request)
+      .then(function (response) {
+        if (response.ok && response.type === "basic") {
+          const copy = response.clone();
+          caches.open(CACHE).then(function (cache) {
+            cache.put(request, copy);
+          });
+        }
+        return response;
+      })
+      .catch(function () {
+        return caches.open(CACHE).then(function (cache) {
+          return cache.match(request);
         });
-      });
-    })
+      })
   );
 });
 

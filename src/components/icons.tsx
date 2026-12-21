@@ -145,6 +145,23 @@ export function CalendarActivityIcon({ className }: { className?: string }) {
 }
 
 
+export function PrayerIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      className={className}
+    >
+      <path d="M4 21h16" strokeLinecap="round" />
+      <path d="M6 21v-7a6 6 0 0 1 12 0v7" />
+      <path d="M12 8V4.5a1.5 1.5 0 0 1 3 0V8" />
+      <path d="M9 21v-4a3 3 0 0 1 6 0v4" />
+    </svg>
+  );
+}
+
 export function ShieldIcon({ className }: { className?: string }) {
   return (
     <svg

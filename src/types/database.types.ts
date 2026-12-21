@@ -230,6 +230,44 @@ export type Database = {
           }
         ]
       }
+      absen_sholat: {
+        Row: {
+          id: number
+          user_id: number
+          tanggal: string
+          waktu_sholat: "SUBUH" | "DZUHUR" | "ASHAR" | "MAGHRIB" | "ISYA"
+          status: "SUDAH_SHOLAT" | "SAKIT" | "BERHALANGAN"
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: number
+          user_id: number
+          tanggal: string
+          waktu_sholat: "SUBUH" | "DZUHUR" | "ASHAR" | "MAGHRIB" | "ISYA"
+          status: "SUDAH_SHOLAT" | "SAKIT" | "BERHALANGAN"
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          user_id?: number
+          tanggal?: string
+          waktu_sholat?: "SUBUH" | "DZUHUR" | "ASHAR" | "MAGHRIB" | "ISYA"
+          status?: "SUDAH_SHOLAT" | "SAKIT" | "BERHALANGAN"
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "absen_sholat_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

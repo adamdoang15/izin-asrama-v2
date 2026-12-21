@@ -15,5 +15,6 @@ export const config = {
     "/pengaturan/:path*",
     "/daily-activity/:path*",
     "/track-record/:path*",
+    "/absen-sholat/:path*",
   ],
 };

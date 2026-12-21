@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BellIcon, CalendarActivityIcon, ChevronDownIcon, DashboardIcon, ShieldIcon, UsersIcon } from "./icons";
+import { BellIcon, CalendarActivityIcon, ChevronDownIcon, DashboardIcon, PrayerIcon, ShieldIcon, UsersIcon } from "./icons";
 import ThemeToggle from "./ThemeToggle";
 
 // Fungsi Export telah dipindahkan ke dashboard pengurus
@@ -12,6 +12,7 @@ export default function UserMenu({
   subtitle,
   pengaturanHref,
   berandaHref,
+  absenSholatHref,
   dailyActivityHref,
   trackRecordHref,
   kelolaAkunHref,
@@ -21,6 +22,7 @@ export default function UserMenu({
   subtitle: string;
   pengaturanHref?: string;
   berandaHref?: string;
+  absenSholatHref?: string;
   dailyActivityHref?: string;
   trackRecordHref?: string;
   kelolaAkunHref?: string;
@@ -93,6 +95,18 @@ export default function UserMenu({
               >
                 <DashboardIcon className="h-4 w-4 shrink-0" />
                 Beranda
+              </Link>
+            )}
+
+            {/* Absen Sholat */}
+            {absenSholatHref && (
+              <Link
+                href={absenSholatHref}
+                className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-ink-soft hover:bg-paper hover:text-ink border-b border-line"
+                onClick={closeAll}
+              >
+                <PrayerIcon className="h-4 w-4 shrink-0" />
+                Absen Sholat
               </Link>
             )}
 

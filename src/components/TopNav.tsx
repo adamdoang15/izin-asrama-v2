@@ -43,6 +43,7 @@ export default async function TopNav() {
           name={name ?? "Pengguna"}
           subtitle={subtitle}
           berandaHref="/beranda"
+          absenSholatHref="/absen-sholat"
           dailyActivityHref="/daily-activity"
           trackRecordHref={isPengurus ? "/track-record" : undefined}
           kelolaAkunHref={isPengurus ? "/kelola-akun" : undefined}
