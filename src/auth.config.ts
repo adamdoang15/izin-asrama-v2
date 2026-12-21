@@ -29,6 +29,7 @@ export const authConfig: NextAuthConfig = {
       const isPengaturanRoute = nextUrl.pathname.startsWith("/pengaturan");
       const isDailyActivityRoute = nextUrl.pathname.startsWith("/daily-activity");
       const isTrackRecordRoute = nextUrl.pathname.startsWith("/track-record");
+      const isAbsenSholatRoute = nextUrl.pathname.startsWith("/absen-sholat");
 
       // Jika pengguna sudah login, membuka halaman awal (/)
       // akan langsung dialihkan ke dashboard sesuai role
@@ -47,7 +48,7 @@ export const authConfig: NextAuthConfig = {
         return true;
       }
 
-      if (isBerandaRoute || isPengaturanRoute || isDailyActivityRoute) {
+      if (isBerandaRoute || isPengaturanRoute || isDailyActivityRoute || isAbsenSholatRoute) {
         return isLoggedIn;
       }
 
