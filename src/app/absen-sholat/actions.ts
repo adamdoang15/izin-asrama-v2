@@ -5,6 +5,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { STATUS_ABSEN_SHOLAT, WAKTU_SHOLAT } from "@/lib/absen-sholat";
 import { simpanAbsenHariIni } from "@/services/absen-sholat.service";
+import { checkUnresolvedIzin } from "@/services/izin-rules";
 
 const statusSchema = z.enum(STATUS_ABSEN_SHOLAT).nullable();
 const simpanSchema = z.object({
@@ -28,6 +29,14 @@ export async function simpanAbsenSholatAction(input: {
 
     const parsed = simpanSchema.safeParse(input?.statuses);
     if (!parsed.success) return { error: "Data absen tidak valid." };
+
+    const izin = await checkUnresolvedIzin(Number(session.user.id));
+    if (izin.error) return { error: izin.error };
+    if (!izin.hasUnresolved) {
+      return {
+        error: "Absen sholat hanya dapat diisi oleh gelara yang sudah memiliki pengajuan izin aktif.",
+      };
+    }
 
     // Tanggal sengaja tidak diambil dari input klien: server selalu memaksa hari ini WIB.
     const result = await simpanAbsenHariIni(Number(session.user.id), parsed.data);

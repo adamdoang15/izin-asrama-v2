@@ -93,24 +93,40 @@ export async function getRekapHarian(tanggal: string): Promise<RekapSantri[]> {
   if (!santri?.length) return [];
 
   const ids = santri.map((s) => s.id);
-  const { data: absen, error: absenError } = await supabase
-    .from("absen_sholat")
-    .select("user_id, waktu_sholat, status")
-    .eq("tanggal", tanggal)
-    .in("user_id", ids);
+  const [{ data: absen, error: absenError }, { data: izinAktif, error: izinError }] = await Promise.all([
+    supabase
+      .from("absen_sholat")
+      .select("user_id, waktu_sholat, status")
+      .eq("tanggal", tanggal)
+      .in("user_id", ids),
+    supabase
+      .from("izin")
+      .select("user_id")
+      .in("user_id", ids)
+      .in("status", ["MENUNGGU", "PERLU_REVISI", "DISETUJUI", "SEDANG_KELUAR"]),
+  ]);
 
   if (absenError) {
     console.error("Gagal mengambil rekap absen sholat:", absenError.message);
   }
+  if (izinError) {
+    console.error("Gagal mengambil daftar izin aktif untuk rekap:", izinError.message);
+  }
 
   const byUser = new Map<number, Partial<Record<WaktuSholat, StatusAbsenSholat>>>();
+  const peserta = new Set<number>();
   for (const row of absen ?? []) {
     const current = byUser.get(row.user_id) ?? {};
     current[row.waktu_sholat] = row.status;
     byUser.set(row.user_id, current);
+    peserta.add(row.user_id);
   }
+  for (const row of izinAktif ?? []) peserta.add(row.user_id);
 
-  return santri.map((s) => ({
+  // Jika query izin gagal, tampilkan semua santri agar rekap tidak kosong.
+  const daftar = izinError ? santri : santri.filter((s) => peserta.has(s.id));
+
+  return daftar.map((s) => ({
     id: s.id,
     name: s.name,
     kelas: s.kelas,
