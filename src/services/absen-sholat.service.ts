@@ -17,6 +17,7 @@ export type RekapSantri = {
   name: string;
   kelas: string | null;
   statuses: Partial<Record<WaktuSholat, StatusAbsenSholat>>;
+  hasIzin: boolean;
 };
 
 export async function getAbsenHariIni(userId: number): Promise<AbsenSholatRow[]> {
@@ -114,22 +115,20 @@ export async function getRekapHarian(tanggal: string): Promise<RekapSantri[]> {
   }
 
   const byUser = new Map<number, Partial<Record<WaktuSholat, StatusAbsenSholat>>>();
-  const peserta = new Set<number>();
+  const pengajuIzin = new Set<number>();
   for (const row of absen ?? []) {
     const current = byUser.get(row.user_id) ?? {};
     current[row.waktu_sholat] = row.status;
     byUser.set(row.user_id, current);
-    peserta.add(row.user_id);
   }
-  for (const row of izinAktif ?? []) peserta.add(row.user_id);
+  for (const row of izinAktif ?? []) pengajuIzin.add(row.user_id);
 
-  // Jika query izin gagal, tampilkan semua santri agar rekap tidak kosong.
-  const daftar = izinError ? santri : santri.filter((s) => peserta.has(s.id));
-
-  return daftar.map((s) => ({
+  return santri.map((s) => ({
     id: s.id,
     name: s.name,
     kelas: s.kelas,
     statuses: byUser.get(s.id) ?? {},
+    // Jika query izin gagal, jangan tandai semua santri "Belum izin".
+    hasIzin: izinError ? true : pengajuIzin.has(s.id),
   }));
 }

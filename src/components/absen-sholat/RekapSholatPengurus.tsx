@@ -37,6 +37,7 @@ export default function RekapSholatPengurus({
   const router = useRouter();
   const [isNavigating, startTransition] = useTransition();
   const [kelasFilter, setKelasFilter] = useState("SEMUA");
+  const [statusFilter, setStatusFilter] = useState("SEMUA");
   const [search, setSearch] = useState("");
 
   const daftarKelas = useMemo(() => {
@@ -50,13 +51,18 @@ export default function RekapSholatPengurus({
     return rows.filter((row) => {
       const kelas = row.kelas?.trim() || "Tanpa kelas";
       if (kelasFilter !== "SEMUA" && kelas !== kelasFilter) return false;
+      if (statusFilter === "SUDAH" && !row.hasIzin) return false;
+      if (statusFilter === "BELUM" && row.hasIzin) return false;
       if (q && !row.name.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [rows, kelasFilter, search]);
+  }, [rows, kelasFilter, statusFilter, search]);
 
   const sudahMelapor = filteredRows.filter((r) => Object.keys(r.statuses).length > 0).length;
-  const belumMelapor = filteredRows.length - sudahMelapor;
+  const belumIzin = filteredRows.filter((r) => !r.hasIzin).length;
+  const belumMelapor = filteredRows.filter(
+    (r) => r.hasIzin && Object.keys(r.statuses).length === 0
+  ).length;
 
   function pilihTanggal(value: string) {
     if (!value) return;
@@ -78,7 +84,7 @@ export default function RekapSholatPengurus({
 
       <section className="glass-panel overflow-hidden">
         <div className="flex flex-col gap-4 border-b border-line/70 p-6 lg:flex-row lg:items-end lg:justify-between lg:p-8">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="block">
               <span className="mb-1.5 block text-xs font-semibold text-ink-soft">Tanggal</span>
               <input
@@ -102,6 +108,18 @@ export default function RekapSholatPengurus({
                     {k}
                   </option>
                 ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-semibold text-ink-soft">Status Izin</span>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full rounded-lg border border-line bg-paper-raised px-3 py-2 text-sm font-medium text-ink outline-none focus:border-teal"
+              >
+                <option value="SEMUA">Semua</option>
+                <option value="SUDAH">Sudah izin</option>
+                <option value="BELUM">Belum izin</option>
               </select>
             </label>
             <label className="block">
@@ -131,7 +149,7 @@ export default function RekapSholatPengurus({
           )}
         </div>
 
-        <div className="grid grid-cols-3 divide-x divide-line/70 border-b border-line/70">
+        <div className="grid grid-cols-2 divide-x divide-y divide-line/70 border-b border-line/70 sm:grid-cols-4 sm:divide-y-0">
           <div className="p-5 sm:p-6">
             <p className="text-xs font-semibold text-ink-soft">Santri ditampilkan</p>
             <p className="mt-1 text-3xl font-bold tracking-tight text-ink">{filteredRows.length}</p>
@@ -143,6 +161,10 @@ export default function RekapSholatPengurus({
           <div className="p-5 sm:p-6">
             <p className="text-xs font-semibold text-ink-soft">Belum melapor</p>
             <p className="mt-1 text-3xl font-bold tracking-tight text-clay">{belumMelapor}</p>
+          </div>
+          <div className="p-5 sm:p-6">
+            <p className="text-xs font-semibold text-ink-soft">Belum izin</p>
+            <p className="mt-1 text-3xl font-bold tracking-tight text-amber">{belumIzin}</p>
           </div>
         </div>
 
@@ -171,7 +193,16 @@ export default function RekapSholatPengurus({
               ) : (
                 filteredRows.map((row) => (
                   <tr key={row.id} className="hover:bg-paper/60">
-                    <td className="px-6 py-3 font-semibold text-ink sm:px-8">{row.name}</td>
+                    <td className="px-6 py-3 font-semibold text-ink sm:px-8">
+                      <span className="flex flex-wrap items-center gap-2">
+                        {row.name}
+                        {!row.hasIzin && (
+                          <span className="inline-flex rounded-md bg-clay-soft px-2 py-0.5 text-[11px] font-semibold text-clay">
+                            Belum izin
+                          </span>
+                        )}
+                      </span>
+                    </td>
                     <td className="px-4 py-3 text-ink-soft">{row.kelas?.trim() || "Tanpa kelas"}</td>
                     {WAKTU_SHOLAT.map((w) => {
                       const status = row.statuses[w];
